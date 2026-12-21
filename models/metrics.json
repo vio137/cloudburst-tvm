@@ -1,10 +1,10 @@
 {
   "data": {
-    "rows": 1813,
-    "positives": 30,
-    "base_rate": 0.01654715940430226,
-    "from": "2016-02-03 00:00:00+00:00",
-    "to": "2026-12-20 00:00:00+00:00",
+    "rows": 6728,
+    "positives": 172,
+    "base_rate": 0.025564803804994055,
+    "from": "2016-01-01 00:00:00+00:00",
+    "to": "2026-03-17 12:00:00+00:00",
     "features": [
       "cape_sb",
       "cin_sb",
@@ -40,43 +40,38 @@
       "is_00z"
     ]
   },
-  "validation": "forward chaining (train on all years up to N, predict the next block), predictions pooled",
+  "source": "NCEP/NCAR R1 pressure-level profiles (NOAA PSL), 2.5 deg grid cell at 7.5N 77.5E",
+  "validation": "forward chaining on the profile dataset, predictions pooled",
   "folds": [
     {
       "train_through": 2020,
       "test_years": [
         2021
       ],
-      "train_n": 1181,
-      "train_pos": 19,
-      "test_n": 87,
-      "test_pos": 3,
-      "logistic_auc": 0.738095238095238,
-      "gbdt_auc": 0.6309523809523809
+      "train_n": 2924,
+      "train_pos": 52,
+      "test_n": 730,
+      "test_pos": 32
     },
     {
       "train_through": 2021,
       "test_years": [
         2022
       ],
-      "train_n": 1268,
-      "train_pos": 22,
-      "test_n": 55,
-      "test_pos": 2,
-      "logistic_auc": 0.9339622641509434,
-      "gbdt_auc": 0.8490566037735849
+      "train_n": 3654,
+      "train_pos": 84,
+      "test_n": 730,
+      "test_pos": 30
     },
     {
       "train_through": 2022,
       "test_years": [
         2023
       ],
-      "train_n": 1323,
-      "train_pos": 24,
-      "test_n": 39,
-      "test_pos": 0,
-      "logistic_auc": null,
-      "gbdt_auc": null
+      "train_n": 4384,
+      "train_pos": 114,
+      "test_n": 730,
+      "test_pos": 23
     },
     {
       "train_through": 2023,
@@ -85,230 +80,252 @@
         2025,
         2026
       ],
-      "train_n": 1362,
-      "train_pos": 24,
-      "test_n": 451,
-      "test_pos": 6,
-      "logistic_auc": 0.8329588014981274,
-      "gbdt_auc": 0.7294007490636705
+      "train_n": 5114,
+      "train_pos": 137,
+      "test_n": 1614,
+      "test_pos": 35
     }
   ],
   "label": {
-    "definition": "20 mm or more in any 6-hour window starting within 18 h of the sounding",
+    "definition": "20 mm or more in any 6-hour window starting within 18 h of the launch",
     "threshold_mm": 20.0,
     "horizon_h": 24,
     "window_h": 6
   },
   "logistic": {
     "pooled": {
-      "n": 632,
-      "positives": 11,
-      "base_rate": 0.01740506329113924,
-      "roc_auc": 0.8351632264675742,
-      "average_precision": 0.11499298735291742,
-      "brier": 0.01726077981449273,
-      "threshold": 0.03278238020963188,
-      "precision": 0.1016949152542373,
-      "recall": 0.5454545454545454,
-      "f1": 0.17142857142857143,
+      "n": 3804,
+      "positives": 120,
+      "base_rate": 0.031545741324921134,
+      "roc_auc": 0.7645199963807455,
+      "average_precision": 0.15739194066972212,
+      "brier": 0.02908258164617047,
+      "threshold": 0.1792831743077244,
+      "precision": 0.21367521367521367,
+      "recall": 0.20833333333333334,
+      "f1": 0.2109704641350211,
       "confusion": {
-        "tn": 568,
-        "fp": 53,
-        "fn": 5,
-        "tp": 6
+        "tn": 3592,
+        "fp": 92,
+        "fn": 95,
+        "tp": 25
       },
       "roc_auc_ci95": [
-        0.7228014469453377,
-        0.930253571984234
+        0.7227599675884903,
+        0.8011083728594597
       ]
     }
   },
   "gbdt": {
     "pooled": {
-      "n": 632,
-      "positives": 11,
-      "base_rate": 0.01740506329113924,
-      "roc_auc": 0.7260283999414435,
-      "average_precision": 0.05791059435800891,
-      "brier": 0.017962901075742662,
-      "threshold": 0.011364913312257703,
-      "precision": 0.08333333333333333,
-      "recall": 0.5454545454545454,
-      "f1": 0.14457831325301204,
+      "n": 3804,
+      "positives": 120,
+      "base_rate": 0.031545741324921134,
+      "roc_auc": 0.7573278592110027,
+      "average_precision": 0.17981571115297695,
+      "brier": 0.02881965983714568,
+      "threshold": 0.13351080388878364,
+      "precision": 0.2,
+      "recall": 0.26666666666666666,
+      "f1": 0.22857142857142856,
       "confusion": {
-        "tn": 555,
-        "fp": 66,
-        "fn": 5,
-        "tp": 6
+        "tn": 3556,
+        "fp": 128,
+        "fn": 88,
+        "tp": 32
       },
       "roc_auc_ci95": [
-        0.49799784318403784,
-        0.8987440437788019
+        0.7147590617176699,
+        0.8002342854780802
       ]
     }
   },
-  "chosen": "logistic",
-  "chosen_because": "higher pooled average precision than the gradient-boosted model",
+  "chosen": "gbdt",
+  "measured_soundings": {
+    "what": "2,024 measured UWyo soundings for station 43371, never used in training",
+    "n": 1813,
+    "positives": 30,
+    "base_rate": 0.01654715940430226,
+    "roc_auc": 0.7613385679566275,
+    "average_precision": 0.059876196754717864,
+    "brier": 0.02631337869483962,
+    "at_training_threshold": {
+      "threshold": 0.13351080388878364,
+      "precision": 0.03804347826086957,
+      "recall": 0.4666666666666667,
+      "confusion": {
+        "tn": 1429,
+        "fp": 354,
+        "fn": 16,
+        "tp": 14
+      }
+    },
+    "mean_predicted": 0.07955650290939915,
+    "roc_auc_ci95": [
+      0.6883388055049838,
+      0.83479686147617
+    ]
+  },
   "importance": [
     {
       "feature": "precipitable_water",
       "label": "precipitable water",
-      "value": 0.9260054063253428
-    },
-    {
-      "feature": "wind500",
-      "label": "500 hPa wind speed",
-      "value": 0.40348498992612847
-    },
-    {
-      "feature": "dd_700",
-      "label": "700 hPa dewpoint depression",
-      "value": 0.3814364649247909
-    },
-    {
-      "feature": "is_00z",
-      "label": "00Z launch",
-      "value": 0.3712554339064721
-    },
-    {
-      "feature": "cape_sb",
-      "label": "surface CAPE",
-      "value": 0.33342637445430773
-    },
-    {
-      "feature": "k_index",
-      "label": "K index",
-      "value": 0.3172873128232859
-    },
-    {
-      "feature": "month_cos",
-      "label": "season (cosine)",
-      "value": 0.31659501672744816
+      "value": 0.19530953137917012
     },
     {
       "feature": "dir850",
       "label": "850 hPa wind direction",
-      "value": 0.31333085907573394
-    },
-    {
-      "feature": "freezing_level",
-      "label": "freezing level",
-      "value": 0.21054662078581526
-    },
-    {
-      "feature": "lifted_index",
-      "label": "lifted index",
-      "value": 0.21037260509099562
-    },
-    {
-      "feature": "t850",
-      "label": "850 hPa temperature",
-      "value": 0.1940663663034078
-    },
-    {
-      "feature": "dd_850",
-      "label": "850 hPa dewpoint depression",
-      "value": 0.19273242360695422
-    },
-    {
-      "feature": "showalter",
-      "label": "Showalter index",
-      "value": 0.18298244956879595
-    },
-    {
-      "feature": "sweat",
-      "label": "SWEAT index",
-      "value": 0.17917214857037836
-    },
-    {
-      "feature": "rh_sfc",
-      "label": "surface relative humidity",
-      "value": 0.17794017266083395
-    },
-    {
-      "feature": "cin_sb",
-      "label": "surface CIN",
-      "value": 0.16931317647831162
-    },
-    {
-      "feature": "t700",
-      "label": "700 hPa temperature",
-      "value": 0.16333284192564046
-    },
-    {
-      "feature": "dir500",
-      "label": "500 hPa wind direction",
-      "value": 0.1479590632424946
-    },
-    {
-      "feature": "mixr_sfc",
-      "label": "surface mixing ratio",
-      "value": 0.14201591888855072
-    },
-    {
-      "feature": "month_sin",
-      "label": "season (sine)",
-      "value": 0.13861570379150095
-    },
-    {
-      "feature": "lapse_700_500",
-      "label": "700-500 hPa lapse rate",
-      "value": 0.12573090046352578
-    },
-    {
-      "feature": "td850",
-      "label": "850 hPa dewpoint",
-      "value": 0.1199040938130867
-    },
-    {
-      "feature": "lapse_850_500",
-      "label": "850-500 hPa lapse rate",
-      "value": 0.11913757284051889
-    },
-    {
-      "feature": "cape_ml",
-      "label": "mixed-layer CAPE",
-      "value": 0.11585354086819885
-    },
-    {
-      "feature": "lapse_sfc_700",
-      "label": "surface-700 hPa lapse rate",
-      "value": 0.08557167867830087
-    },
-    {
-      "feature": "cape_mu",
-      "label": "most-unstable CAPE",
-      "value": 0.07623515600382423
+      "value": 0.12187887108400626
     },
     {
       "feature": "wind850",
       "label": "850 hPa wind speed",
-      "value": 0.07546955362434617
+      "value": 0.11947040862800422
     },
     {
-      "feature": "shear_0_3km",
-      "label": "0-3 km shear",
-      "value": 0.06902904931566296
+      "feature": "month_sin",
+      "label": "season (sine)",
+      "value": 0.07545946237358424
     },
     {
-      "feature": "total_totals",
-      "label": "total totals",
-      "value": 0.05831582352298811
+      "feature": "sweat",
+      "label": "SWEAT index",
+      "value": 0.06761731709560949
     },
     {
-      "feature": "cin_mu",
-      "label": "most-unstable CIN",
-      "value": 0.041886411706575324
+      "feature": "lapse_700_500",
+      "label": "700-500 hPa lapse rate",
+      "value": 0.052260137367235504
+    },
+    {
+      "feature": "showalter",
+      "label": "Showalter index",
+      "value": 0.04972944472386909
     },
     {
       "feature": "t500",
       "label": "500 hPa temperature",
-      "value": 0.03192205321323105
+      "value": 0.03243160301401082
+    },
+    {
+      "feature": "td850",
+      "label": "850 hPa dewpoint",
+      "value": 0.029957789582749927
+    },
+    {
+      "feature": "freezing_level",
+      "label": "freezing level",
+      "value": 0.026504385510302625
+    },
+    {
+      "feature": "k_index",
+      "label": "K index",
+      "value": 0.02628307706593789
+    },
+    {
+      "feature": "shear_0_3km",
+      "label": "0-3 km shear",
+      "value": 0.02613372284111145
+    },
+    {
+      "feature": "dd_850",
+      "label": "850 hPa dewpoint depression",
+      "value": 0.02467975989955749
+    },
+    {
+      "feature": "mixr_sfc",
+      "label": "surface mixing ratio",
+      "value": 0.021039847626352113
+    },
+    {
+      "feature": "wind500",
+      "label": "500 hPa wind speed",
+      "value": 0.020917809285337277
+    },
+    {
+      "feature": "month_cos",
+      "label": "season (cosine)",
+      "value": 0.020766112788987243
+    },
+    {
+      "feature": "total_totals",
+      "label": "total totals",
+      "value": 0.010673104207772876
+    },
+    {
+      "feature": "cape_mu",
+      "label": "most-unstable CAPE",
+      "value": 0.010198937804573387
+    },
+    {
+      "feature": "rh_sfc",
+      "label": "surface relative humidity",
+      "value": 0.009437441469058259
+    },
+    {
+      "feature": "cape_ml",
+      "label": "mixed-layer CAPE",
+      "value": 0.008984290797137792
+    },
+    {
+      "feature": "t700",
+      "label": "700 hPa temperature",
+      "value": 0.008065159171451081
+    },
+    {
+      "feature": "cin_sb",
+      "label": "surface CIN",
+      "value": 0.007623796237897067
+    },
+    {
+      "feature": "cape_sb",
+      "label": "surface CAPE",
+      "value": 0.006859968505137743
+    },
+    {
+      "feature": "dir500",
+      "label": "500 hPa wind direction",
+      "value": 0.006432203551495445
+    },
+    {
+      "feature": "lifted_index",
+      "label": "lifted index",
+      "value": 0.005754545319358529
+    },
+    {
+      "feature": "lapse_sfc_700",
+      "label": "surface-700 hPa lapse rate",
+      "value": 0.004375917203805206
     },
     {
       "feature": "shear_0_6km",
       "label": "0-6 km shear",
-      "value": 0.008562338935024214
+      "value": 0.0031183621787641697
+    },
+    {
+      "feature": "dd_700",
+      "label": "700 hPa dewpoint depression",
+      "value": 0.0029291801174737026
+    },
+    {
+      "feature": "lapse_850_500",
+      "label": "850-500 hPa lapse rate",
+      "value": 0.0028487355882198927
+    },
+    {
+      "feature": "t850",
+      "label": "850 hPa temperature",
+      "value": 0.0022590775820291874
+    },
+    {
+      "feature": "cin_mu",
+      "label": "most-unstable CIN",
+      "value": 0.0
+    },
+    {
+      "feature": "is_00z",
+      "label": "00Z launch",
+      "value": 0.0
     }
   ]
 }

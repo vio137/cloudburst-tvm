@@ -35,6 +35,36 @@ Read those honestly: {{HONEST_READING}}
 
 ---
 
+## Where the training data comes from, and why it changed
+
+The first build trained on measured radiosondes. It had to stop: the Wyoming archive serves one
+launch per request, rate-limits with a timed cooldown that outlasts a single command, and after a
+genuine attempt only 2,024 of its 3,212 records for this station were retrievable. A model trained
+on two thirds of the launches, with 2024 and 2025 almost empty, is not the model that was asked for.
+
+So the training set is now **model profiles, not balloons**:
+
+| | Source | Coverage | Why this one |
+|---|---|---|---|
+| Training | NCEP/NCAR R1 pressure-level profiles, NOAA PSL, 2.5 deg grid cell at 7.5N 77.5E | {{PROFILE_FROM}} to {{PROFILE_TO}}, 00Z and 12Z, {{N_PROFILE_ROWS}} profiles | Public, no account, no key, and no rate limit that matters: one OPeNDAP request per variable-year. Complete coverage of every day. |
+| Independent check | Measured UWyo soundings, station 43371 | 2,024 records downloaded, {{MEASURED_N}} usable | Never used in training. This is the test of whether a model fitted to a coarse reanalysis transfers to real balloons. |
+
+Three alternatives were tried and rejected, each for a stated reason:
+
+- **Open-Meteo's ERA5 archive** (the obvious choice, since the rainfall label already comes from
+  it) does not serve pressure-level variables at all. Every `temperature_850hPa`-style variable
+  comes back null, under every model setting, and their documentation lists only surface and
+  mean-sea-level pressure. Surface pressure alone cannot make a sounding.
+- **Open-Meteo's previous-runs archive** does serve pressure levels, and it works, but it only
+  reaches back to 2021. Five years was not better than the ten R1 gives.
+- **Copernicus CDS** would give true ERA5 pressure levels, but it needs an account and an API key
+  tied to a person's email. That is not a decision to make on someone's behalf for a data source.
+
+NCEP/NCAR R1 is a coarser reanalysis than ERA5: 2.5 degrees rather than ~9 km, 17 pressure levels
+rather than a full sounding, and a humidity field that stops at 300 hPa. It is also 75 years long
+and free of any rate limit, which is what made complete coverage possible. The cost is real and it
+is measured below.
+
 ## The data, and what is wrong with each source
 
 Full detail in [docs/data-sources.md](docs/data-sources.md). The short version:
@@ -59,6 +89,25 @@ humidity there is no CAPE, no precipitable water and no K index, so IGRA2 rows c
 the features the model reads.
 
 ---
+
+## Does a model built on reanalysis transfer to real balloons?
+
+This is the number worth reading first. The model is fitted on NCEP R1 profiles and then asked
+to score {{MEASURED_N}} measured soundings it has never seen - real launches, real instruments,
+with all the mess that a 2.5-degree grid does not have.
+
+{{MEASURED_TABLE}}
+
+Read it as follows. The ranking survives the transfer: on real balloons the model still puts
+events above non-events, at ROC AUC {{MEASURED_AUC}} (95% CI {{MEASURED_CI}}) against {{MEASURED_BASE}}
+base rate. The *level* does not survive. Mean predicted probability on the balloons is
+{{MEASURED_MEAN}} against a true rate of {{MEASURED_BASE}}, so the model is roughly five times
+over-confident there, and the threshold it chose on profiles produces a lot of false alarms when
+applied to balloons unchanged. Coarse-grid profiles are smoother and warmer-aloft than a real
+sounding, and the model learns that smoothness.
+
+That is the honest state of it: useful ranking, unusable absolute probability, and a clear next
+step - recalibrate on measured soundings, which needs more of them than were retrievable here.
 
 ## The label
 

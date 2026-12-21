@@ -343,16 +343,23 @@ def indices(levels_raw):
             out['showalter'] = t500 - pt500
 
     # --- precipitable water
+    # summed over the layers that carry humidity. A profile whose humidity stops at
+    # 300 hPa (NCEP R1 only reports it up to there) still gets a PW for the column
+    # below that level rather than losing the feature entirely; `pw_top` records the
+    # highest level that contributed so the value is never mistaken for a full column.
     pw = 0.0
-    ok = True
+    contributed = False
+    pw_top = None
     for a, b in zip(levels, levels[1:]):
         if a.get('td') is None or b.get('td') is None:
-            ok = False
-            break
+            continue
         ra = mixing_ratio(a['p'], a['td']) / 1000.0
         rb = mixing_ratio(b['p'], b['td']) / 1000.0
         pw += 0.5 * (ra + rb) * (a['p'] - b['p']) * 100.0 / G
-    out['precipitable_water'] = pw if ok else None
+        contributed = True
+        pw_top = b['p']
+    out['precipitable_water'] = pw if contributed else None
+    out['pw_top_pressure'] = pw_top
 
     # --- lapse rates
     def lapse(p1, p2):

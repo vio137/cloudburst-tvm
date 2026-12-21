@@ -16,7 +16,7 @@ def load(p):
 
 
 def main():
-    build = load("data/build_report.json")
+    build = load("data/build_report_psl.json")
     clean = load("data/clean/drop_ledger.json")
     met = load("models/metrics.json")
     tpl = open(os.path.join(ROOT, "README.template.md")).read()
@@ -29,6 +29,13 @@ def main():
     n_pos = md["positives"]
     base = md["base_rate"]
 
+    which = (f"The interpretable logistic regression beat the gradient-boosted trees on the pooled "
+             f"out-of-sample predictions (AUC {lo['roc_auc']:.2f} vs {gb['roc_auc']:.2f}), so the "
+             f"logistic regression is what ships."
+             if chosen == "logistic" else
+             f"The gradient-boosted trees beat the logistic baseline on pooled average precision "
+             f"({gb['average_precision']:.3f} vs {lo['average_precision']:.3f}), so the trees are "
+             f"what ships; their ROC AUC is {gb['roc_auc']:.2f} against {lo['roc_auc']:.2f}.")
     head = (
         f"Trained on {md['rows']:,} soundings with {n_pos} extreme-rain cases "
         f"(a base rate of {base*100:.1f}%), the model separates the held-out years with a "
@@ -36,10 +43,7 @@ def main():
         f"{c['roc_auc_ci95'][1]:.2f}) and average precision of **{c['average_precision']:.3f}** "
         f"against a base rate of {c['base_rate']:.3f}. At the alert threshold it catches "
         f"{c['confusion']['tp']} of {c['confusion']['tp']+c['confusion']['fn']} events, with "
-        f"{c['confusion']['fp']} false alarms.\n\n"
-        f"The interpretable logistic regression beat the gradient-boosted trees on the pooled "
-        f"out-of-sample predictions (AUC {lo['roc_auc']:.2f} vs {gb['roc_auc']:.2f}), so the "
-        f"logistic regression is what ships."
+        f"{c['confusion']['fp']} false alarms.\n\n" + which
     )
 
     reading = (
@@ -63,12 +67,13 @@ def main():
     drop_table = ("| Reason | Records |\n|---|---|\n" + drop_rows +
                   f"\n| **kept** | **{clean['profiles_kept']}** |")
 
-    by_year = build["by_year"]
-    cov = ["| Year | Soundings | Positive |", "|---|---|---|"]
-    for y in sorted(by_year, key=int):
-        cov.append(f"| {y} | {by_year[y]['n']} | {by_year[y]['pos']} |")
+    per_year = build.get("per_year") or {}
+    pos_by_year = build.get("positives_by_year") or {}
+    cov = ["| Year | Profiles | Positive |", "|---|---|---|"]
+    for y in sorted(per_year, key=int):
+        cov.append(f"| {y} | {per_year[y]} | {pos_by_year.get(y, 0)} |")
     cov.append(f"| **total** | **{build['rows']}** | **{n_pos}** |")
-    hour_txt = ", ".join(f"{h}Z: {v['n']}" for h, v in sorted(build["by_hour"].items()))
+    hour_txt = "00Z and 12Z only; the reanalysis is available four times daily"
     coverage_note = (
         f"Launch hours: {hour_txt}. The archive holds 3,212 reports for this station; "
         f"{clean['files_seen']} were downloaded and {clean['profiles_kept']} survived cleaning. "
@@ -116,6 +121,31 @@ def main():
     single = ("not available in this run - the single split is recomputed by "
               "`scripts/train.py --single-split` and reported here when present.")
 
+    ms = met.get("measured_soundings", {})
+    measured_table = (
+        "| | Training profiles (NCEP R1) | Measured soundings (UWyo, independent) |\n"
+        "|---|---|---|\n"
+        f"| Rows | {met['data']['rows']:,} | {ms.get('n', 0):,} |\n"
+        f"| Positive cases | {met['data']['positives']} | {ms.get('positives', 0)} |\n"
+        f"| Base rate | {met['data']['base_rate']*100:.2f}% | {ms.get('base_rate', 0)*100:.2f}% |\n"
+        f"| ROC AUC | {met['chosen'] and met[met['chosen']]['pooled']['roc_auc']:.3f} | "
+        f"{ms.get('roc_auc', 0):.3f} (95% CI {ms.get('roc_auc_ci95', [0,0])[0]:.2f}-{ms.get('roc_auc_ci95', [0,0])[1]:.2f}) |\n"
+        f"| Average precision | {met[met['chosen']]['pooled']['average_precision']:.3f} | {ms.get('average_precision', 0):.3f} |\n"
+        f"| Brier score | {met[met['chosen']]['pooled']['brier']:.4f} | {ms.get('brier', 0):.4f} |\n"
+        f"| Mean predicted probability | - | {ms.get('mean_predicted', 0):.3f} |\n"
+        f"| Precision at the training threshold | - | {ms['at_training_threshold']['precision']*100:.1f}% |\n"
+        f"| Recall at the training threshold | - | {ms['at_training_threshold']['recall']*100:.0f}% |")
+    extra = {"MEASURED_TABLE": measured_table}
+    extra["N_PROFILE_ROWS"] = f"{met['data']['rows']:,}"
+    extra["N_PROFILE_POS"] = str(met["data"]["positives"])
+    extra["PROFILE_FROM"] = met["data"]["from"][:10]
+    extra["PROFILE_TO"] = met["data"]["to"][:10]
+    extra["MEASURED_AUC"] = f"{ms.get('roc_auc', 0):.3f}"
+    extra["MEASURED_CI"] = f"{ms.get('roc_auc_ci95', [0,0])[0]:.2f}-{ms.get('roc_auc_ci95', [0,0])[1]:.2f}"
+    extra["MEASURED_N"] = f"{ms.get('n', 0):,}"
+    extra["MEASURED_POS"] = str(ms.get("positives", 0))
+    extra["MEASURED_MEAN"] = f"{ms.get('mean_predicted', 0):.3f}"
+    extra["MEASURED_BASE"] = f"{ms.get('base_rate', 0)*100:.2f}%"
     vals = {
         "HEADLINE": head, "HONEST_READING": reading, "THRESHOLD_TABLE": thr_table,
         "DROP_TABLE": drop_table, "COVERAGE_TABLE": "\n".join(cov),
@@ -123,8 +153,8 @@ def main():
         "FOLD_TABLE": fold_table, "METRICS_TABLE": metrics_table, "CONFUSION": confusion,
         "IMPORTANCE": importance, "SINGLE_SPLIT": single,
         "N_ROWS": f"{build['rows']:,}", "N_POS": str(n_pos),
-        "BASE_RATE": f"{base*100:.2f}%", "DATE_MIN": build["date_min"][:10],
-        "DATE_MAX": build["date_max"][:10], "CHOSEN": chosen,
+        "BASE_RATE": f"{base*100:.2f}%", "DATE_MIN": build.get("date_min", build.get("from", ""))[:10],
+        "DATE_MAX": build.get("date_max", build.get("to", ""))[:10], "CHOSEN": chosen,
         "N_TEST": str(c["n"]), "N_POS_TEST": str(c["positives"]),
         "AUC": f"{lo['roc_auc']:.2f}", "GB_AUC": f"{gb['roc_auc']:.2f}",
         "AP": f"{lo['average_precision']:.3f}", "GB_AP": f"{gb['average_precision']:.3f}",
@@ -133,6 +163,7 @@ def main():
         "N_FILES": str(clean["files_seen"]), "MODEL_CHOSEN": chosen,
         "THRESHOLD": f"{c['threshold']*100:.1f}%",
     }
+    vals.update(extra)
     for k, v in vals.items():
         tpl = tpl.replace("{{" + k + "}}", str(v))
     open(os.path.join(ROOT, "README.md"), "w").write(tpl)

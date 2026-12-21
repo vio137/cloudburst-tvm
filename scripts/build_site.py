@@ -31,7 +31,7 @@ def main():
         if f.endswith(".png") and os.path.abspath(src) != os.path.abspath(dst):
             shutil.copy(src, dst)
 
-    df = pd.read_csv(os.path.join(ROOT, "data", "features.csv"), parse_dates=["time"])
+    df = pd.read_csv(os.path.join(ROOT, "data", "features_psl.csv"), parse_dates=["time"])
     df = df.dropna(subset=["cape_sb", "lifted_index", "k_index", "precipitable_water"])
     med = model["feature_medians"]
     rows = []
