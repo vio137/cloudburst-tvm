@@ -29,7 +29,7 @@ word "cloudburst".
 
 ## Headline results
 
-Trained on 7,458 soundings with 193 extreme-rain cases (a base rate of 2.6%), the model separates the held-out years with a pooled ROC AUC of **0.76** (95% CI 0.72-0.81) and average precision of **0.184** against a base rate of 0.032. At the alert threshold it catches 39 of 120 events, with 178 false alarms.
+Trained on 7,458 soundings with 193 extreme-rain cases (a base rate of 2.6%), the model separates the held-out years with a pooled ROC AUC of **0.76** (95% CI 0.72-0.81) and average precision of **0.184** against a base rate of 0.032. At its evaluation threshold it catches 39 of 120 events, with 178 false alarms.
 
 The gradient-boosted trees beat the logistic baseline on pooled average precision (0.184 vs 0.145), so the trees are what ships; their ROC AUC is 0.76 against 0.77.
 

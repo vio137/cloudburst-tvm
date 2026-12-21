@@ -43,7 +43,7 @@ def main():
         f"(a base rate of {base*100:.1f}%), the model separates the held-out years with a "
         f"pooled ROC AUC of **{c['roc_auc']:.2f}** (95% CI {c['roc_auc_ci95'][0]:.2f}-"
         f"{c['roc_auc_ci95'][1]:.2f}) and average precision of **{c['average_precision']:.3f}** "
-        f"against a base rate of {c['base_rate']:.3f}. At the alert threshold it catches "
+        f"against a base rate of {c['base_rate']:.3f}. At its evaluation threshold it catches "
         f"{c['confusion']['tp']} of {c['confusion']['tp']+c['confusion']['fn']} events, with "
         f"{c['confusion']['fp']} false alarms.\n\n" + which
     )
