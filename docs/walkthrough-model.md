@@ -283,7 +283,7 @@ which happens to be exactly the miss observed.
 
 **Why the fit and the check are different launches.** Fitting and reporting on the same rows
 reports the fit, not the calibration. The split is by date (up to 2021 fits, 2022 onward checks),
-so no launch informs both, and the alert threshold is chosen on the fit half so that the reported
+so no launch informs both, and the evaluation threshold is chosen on the fit half so that the reported
 precision and recall are not tuned to the eight events they are measured on.
 
 **What the numbers mean, including the part that is not flattering.** The level is now right

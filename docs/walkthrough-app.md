@@ -199,7 +199,9 @@ does not need.
 
 ![Metrics panel](shots/12-app-metrics.png)
 
-**What.** The gauge marks one threshold, and every mode is compared against it. It is the
+**What.** The gauge marks one threshold, and every mode is compared against it. It is called the
+**evaluation threshold** everywhere it is visible, because that is what it is: a marker of where the
+model was judged, not a line anyone should act on. It is the
 calibrated line, 7.1%, not the raw model threshold of 10.9%.
 
 **Why the calibrated one.** The raw threshold was chosen on profiles and means something different
@@ -215,6 +217,22 @@ operating point and it is unstable at this sample size, which is why the app sho
 its counts rather than the probability alone.
 
 ---
+
+## Step 7b - Say what the number is, before anyone has to expand anything
+
+**What.** The result block carries one line that is always visible, in every mode: "A research
+estimate for a rainfall proxy, not an official cloudburst warning."
+
+**Why it is not in the expandable section.** The full definition and the limitations are in the
+section below it and in the README, but a collapsed section is not read. A reading of "below the
+evaluation threshold" is easy to take as reassurance, and with a threshold that caught 1 of 8
+events on the held-out set, that reassurance is not earned. The line sits directly under the
+number so the number cannot be read on its own.
+
+**Why "evaluation threshold" and not "alert threshold".** "Alert" implies a warning someone might
+act on; this is a marker of where the model was evaluated. The rename is applied in the caption,
+the driver panel, the metrics table and the gauge, so the same thing has the same name wherever it
+appears.
 
 ## Step 8 - Serve it, then check it actually loads
 
