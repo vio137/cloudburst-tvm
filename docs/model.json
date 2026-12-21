@@ -11841,5 +11841,11 @@
   "positives": 30,
   "roc_auc": 0.7613385679566275,
   "average_precision": 0.059876196754717864
+ },
+ "calibration": {
+  "platt_a": 0.7017000144090231,
+  "platt_b": -2.3428646366042503,
+  "threshold": 0.030081770517038076,
+  "note": "applied to the displayed probability; the ranking is unchanged"
  }
 }

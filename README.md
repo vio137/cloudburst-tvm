@@ -63,7 +63,9 @@ Three alternatives were tried and rejected, each for a stated reason:
   tied to a person's email. That is not a decision to make on someone's behalf for a data source.
 
 NCEP/NCAR R1 is a coarser reanalysis than ERA5: 2.5 degrees rather than ~9 km, 17 pressure levels
-rather than a full sounding, and a humidity field that stops at 300 hPa. It is also 75 years long
+rather than a full sounding, and a humidity field that stops at 300 hPa - in the files served by
+PSL, relative humidity is present on only **8 pressure levels** (1000, 925, 850, 700, 600, 500,
+400, 300 hPa). It is also 75 years long
 and free of any rate limit, which is what made complete coverage possible. The cost is real and it
 is measured below.
 
@@ -111,15 +113,45 @@ with all the mess that a 2.5-degree grid does not have.
 | Recall at the training threshold | - | 47% |
 
 Read it as follows. The ranking survives the transfer: on real balloons the model still puts
-events above non-events, at ROC AUC 0.761 (95% CI 0.69-0.83) against 1.65%
-base rate. The *level* does not survive. Mean predicted probability on the balloons is
-0.080 against a true rate of 1.65%, so the model is roughly five times
-over-confident there, and the threshold it chose on profiles produces a lot of false alarms when
-applied to balloons unchanged. Coarse-grid profiles are smoother and warmer-aloft than a real
-sounding, and the model learns that smoothness.
+events above non-events, at ROC AUC 0.761 (95% CI 0.69-0.83) against a 1.65%
+base rate. The *level* does not survive as it comes out of the tree model: mean predicted
+probability on the balloons is 0.080 against a true rate of 1.65%, so the raw
+number is several times too high there. Coarse-grid profiles are smoother and warmer aloft than a
+real sounding, and the model learns that smoothness.
 
-That is the honest state of it: useful ranking, unusable absolute probability, and a clear next
-step - recalibrate on measured soundings, which needs more of them than were retrievable here.
+### Recalibrating the displayed probability
+
+The app therefore does not show the raw tree output. It shows the raw output passed through a
+calibration layer fitted on real balloons, with the ranking left exactly as it was.
+
+| | |
+|---|---|
+| Method | Platt scaling: `p = 1 / (1 + exp(-(a*z + b)))` on the model logit `z` |
+| Fitted parameters | a = 0.7017, b = -2.3429 |
+| Fitted on | 1,268 measured launches up to 2021 (22 events) |
+| Checked on | 545 measured launches from 2022 onward (8 events, base rate 1.47%) - never seen by the fit |
+| Mean probability, before | 6.28% |
+| Mean probability, after | 1.31% against a true 1.47% |
+| Brier score, before | 0.0204 |
+| Brier score, after | 0.0142 |
+| Alert threshold after calibration | 3.01% - precision 7%, recall 50% |
+
+Why Platt scaling and not isotonic regression: the calibration set has 22 positive
+cases. Isotonic regression fits a free step function to the data and needs a few hundred positives
+before the steps mean anything; with this many it would draw a step through individual launches.
+Platt has two parameters and cannot do that. The cost is that it can only correct a monotone
+squeeze of the logit, which is what the miss here looks like.
+
+Why the fit and the check are different launches: fitting and evaluating on the same rows would
+report the fit, not the calibration. The split is by date, not random, so no launch informs both.
+
+The threshold moved with the calibration, from 13.4% on the raw output to 3.01% on the
+calibrated one, and the precision and recall above are recomputed at the new one. The app marks
+that line on its gauge, and it is the same line every mode is compared against.
+
+The honest remainder: recall 50% means it still misses about half the events, and the
+2022-onward check rests on 8 events, so the precision figure carries a wide
+uncertainty that this sample cannot narrow. The ranking, not the level, is still the strong part.
 
 ## The label
 
@@ -172,6 +204,14 @@ code and in the table below. Nothing is taken from a pre-computed product.
 | `rh_sfc`, `mixr_sfc` | surface humidity | Bolton (1980) saturation vapour pressure |
 | `wind850`, `wind500`, `dir850`, `dir500` | winds | interpolated in log p |
 | `month_sin`, `month_cos`, `is_00z` | season and launch time | sine/cosine of month; 00Z indicator |
+
+**Precipitable water is computed over the humid layers only.** R1 carries relative humidity on
+8 pressure levels, so PW is integrated from 1000 hPa up to the highest level that actually has
+humidity (300 hPa in every row used here), and the top level used is recorded per row as `pw_top_pressure`
+(not a model input, just kept for inspection). A full sounding integrates to the top of the column; this one stops at
+300 hPa, so the value is systematically lower than a radiosonde's PW. That is a limitation of the
+source, not a bug in the integration: the same rule is applied to every profile, so the feature is
+comparable across rows even though its absolute scale is not comparable with an archive PW.
 
 Supporting thermodynamics: saturation vapour pressure from Bolton (1980) eq. 10, LCL
 temperature from Bolton eq. 15, the pseudoadiabatic lapse rate integrated in log pressure with
@@ -402,7 +442,7 @@ The app has three ways in, and they are not interchangeable:
 
 | Mode | What it scores | What it tells you |
 |---|---|---|
-| A date in the record | a measured launch from the archive | the model's probability next to what actually happened, including whether it was a hit, a miss or a false alarm |
+| A date in the record | a reanalysis profile from the record | the model's probability next to what actually happened, including whether it was a hit, a miss or a false alarm |
 | A future date | a profile built from the Open-Meteo forecast for the station point | a forecast-based probability, labelled as such on the result, capped at the 16-day forecast horizon |
 | A pasted sounding | any profile you paste | the probability for that profile, with the indices computed in the browser |
 

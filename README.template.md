@@ -61,7 +61,9 @@ Three alternatives were tried and rejected, each for a stated reason:
   tied to a person's email. That is not a decision to make on someone's behalf for a data source.
 
 NCEP/NCAR R1 is a coarser reanalysis than ERA5: 2.5 degrees rather than ~9 km, 17 pressure levels
-rather than a full sounding, and a humidity field that stops at 300 hPa. It is also 75 years long
+rather than a full sounding, and a humidity field that stops at 300 hPa - in the files served by
+PSL, relative humidity is present on only **8 pressure levels** (1000, 925, 850, 700, 600, 500,
+400, 300 hPa). It is also 75 years long
 and free of any rate limit, which is what made complete coverage possible. The cost is real and it
 is measured below.
 
@@ -99,15 +101,45 @@ with all the mess that a 2.5-degree grid does not have.
 {{MEASURED_TABLE}}
 
 Read it as follows. The ranking survives the transfer: on real balloons the model still puts
-events above non-events, at ROC AUC {{MEASURED_AUC}} (95% CI {{MEASURED_CI}}) against {{MEASURED_BASE}}
-base rate. The *level* does not survive. Mean predicted probability on the balloons is
-{{MEASURED_MEAN}} against a true rate of {{MEASURED_BASE}}, so the model is roughly five times
-over-confident there, and the threshold it chose on profiles produces a lot of false alarms when
-applied to balloons unchanged. Coarse-grid profiles are smoother and warmer-aloft than a real
-sounding, and the model learns that smoothness.
+events above non-events, at ROC AUC {{MEASURED_AUC}} (95% CI {{MEASURED_CI}}) against a {{MEASURED_BASE}}
+base rate. The *level* does not survive as it comes out of the tree model: mean predicted
+probability on the balloons is {{MEASURED_MEAN}} against a true rate of {{MEASURED_BASE}}, so the raw
+number is several times too high there. Coarse-grid profiles are smoother and warmer aloft than a
+real sounding, and the model learns that smoothness.
 
-That is the honest state of it: useful ranking, unusable absolute probability, and a clear next
-step - recalibrate on measured soundings, which needs more of them than were retrievable here.
+### Recalibrating the displayed probability
+
+The app therefore does not show the raw tree output. It shows the raw output passed through a
+calibration layer fitted on real balloons, with the ranking left exactly as it was.
+
+| | |
+|---|---|
+| Method | Platt scaling: `p = 1 / (1 + exp(-(a*z + b)))` on the model logit `z` |
+| Fitted parameters | a = {{CAL_A}}, b = {{CAL_B}} |
+| Fitted on | {{CAL_FIT_N}} measured launches up to 2021 ({{CAL_FIT_POS}} events) |
+| Checked on | {{CAL_EVAL_N}} measured launches from 2022 onward ({{CAL_EVAL_POS}} events, base rate {{CAL_BASE}}) - never seen by the fit |
+| Mean probability, before | {{CAL_MEAN_BEFORE}} |
+| Mean probability, after | {{CAL_MEAN_AFTER}} against a true {{CAL_BASE}} |
+| Brier score, before | {{CAL_BRIER_BEFORE}} |
+| Brier score, after | {{CAL_BRIER_AFTER}} |
+| Alert threshold after calibration | {{CAL_THR}} - precision {{CAL_PREC}}, recall {{CAL_RECALL}} |
+
+Why Platt scaling and not isotonic regression: the calibration set has {{CAL_FIT_POS}} positive
+cases. Isotonic regression fits a free step function to the data and needs a few hundred positives
+before the steps mean anything; with this many it would draw a step through individual launches.
+Platt has two parameters and cannot do that. The cost is that it can only correct a monotone
+squeeze of the logit, which is what the miss here looks like.
+
+Why the fit and the check are different launches: fitting and evaluating on the same rows would
+report the fit, not the calibration. The split is by date, not random, so no launch informs both.
+
+The threshold moved with the calibration, from {{THRESHOLD}} on the raw output to {{CAL_THR}} on the
+calibrated one, and the precision and recall above are recomputed at the new one. The app marks
+that line on its gauge, and it is the same line every mode is compared against.
+
+The honest remainder: recall {{CAL_RECALL}} means it still misses about half the events, and the
+2022-onward check rests on {{CAL_EVAL_POS}} events, so the precision figure carries a wide
+uncertainty that this sample cannot narrow. The ranking, not the level, is still the strong part.
 
 ## The label
 
@@ -156,6 +188,14 @@ code and in the table below. Nothing is taken from a pre-computed product.
 | `rh_sfc`, `mixr_sfc` | surface humidity | Bolton (1980) saturation vapour pressure |
 | `wind850`, `wind500`, `dir850`, `dir500` | winds | interpolated in log p |
 | `month_sin`, `month_cos`, `is_00z` | season and launch time | sine/cosine of month; 00Z indicator |
+
+**Precipitable water is computed over the humid layers only.** R1 carries relative humidity on
+8 pressure levels, so PW is integrated from 1000 hPa up to the highest level that actually has
+humidity (300 hPa in every row used here), and the top level used is recorded per row as `pw_top_pressure`
+(not a model input, just kept for inspection). A full sounding integrates to the top of the column; this one stops at
+300 hPa, so the value is systematically lower than a radiosonde's PW. That is a limitation of the
+source, not a bug in the integration: the same rule is applied to every profile, so the feature is
+comparable across rows even though its absolute scale is not comparable with an archive PW.
 
 Supporting thermodynamics: saturation vapour pressure from Bolton (1980) eq. 10, LCL
 temperature from Bolton eq. 15, the pseudoadiabatic lapse rate integrated in log pressure with
@@ -354,7 +394,7 @@ The app has three ways in, and they are not interchangeable:
 
 | Mode | What it scores | What it tells you |
 |---|---|---|
-| A date in the record | a measured launch from the archive | the model's probability next to what actually happened, including whether it was a hit, a miss or a false alarm |
+| A date in the record | a reanalysis profile from the record | the model's probability next to what actually happened, including whether it was a hit, a miss or a false alarm |
 | A future date | a profile built from the Open-Meteo forecast for the station point | a forecast-based probability, labelled as such on the result, capped at the 16-day forecast horizon |
 | A pasted sounding | any profile you paste | the probability for that profile, with the indices computed in the browser |
 

@@ -135,12 +135,19 @@ function val(x, k) {
   return (v === undefined || v === null || Number.isNaN(v)) ? MODEL.feature_medians[k] : v;
 }
 
+function calibrated(p0) {
+  const c = MODEL.calibration;
+  if (!c || c.platt_a === undefined) return p0;
+  const z = Math.log(Math.max(p0, 1e-6) / Math.max(1 - p0, 1e-6));
+  return 1 / (1 + Math.exp(-(c.platt_a * z + c.platt_b)));
+}
+
 function predict(x) {
   const f = MODEL.features;
   if (MODEL.kind === "logistic") {
     let z = MODEL.intercept;
     for (let i = 0; i < f.length; i++) z += MODEL.coef[i] * ((val(x, f[i]) - MODEL.mean[i]) / MODEL.scale[i]);
-    return 1 / (1 + Math.exp(-z));
+    return calibrated(1 / (1 + Math.exp(-z)));
   }
   let raw = MODEL.init;
   for (const t of MODEL.trees) {
@@ -148,7 +155,7 @@ function predict(x) {
     while (t.l[n] !== -1) n = (val(x, f[t.f[n]]) <= t.t[n]) ? t.l[n] : t.r[n];
     raw += MODEL.learning_rate * t.v[n];
   }
-  return 1 / (1 + Math.exp(-raw));
+  return calibrated(1 / (1 + Math.exp(-raw)));
 }
 
 function explain(x) {
@@ -251,7 +258,7 @@ function runRecord() {
   setGauge(p, (p >= MODEL.threshold ? "Above" : "Below") +
     ` the alert threshold. The rain ${crossed ? "did" : "did not"} cross it.`);
   document.getElementById("scored").textContent =
-    "Scored: " + stamp + (hit.exact ? " (measured launch)" : " (nearest launch to that date)");
+    "Scored: " + stamp + (hit.exact ? " (reanalysis profile)" : " (nearest reanalysis profile to that date)");
   renderDrivers(x);
   const card = document.querySelector(".result-card");
   if (card && window.innerWidth < 900) card.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -327,7 +334,7 @@ async function runForecast() {
     STATE.month_cos = Math.cos(2 * Math.PI * m / 12);
     STATE.is_00z = hour === 0 ? 1 : 0;
     const p = predict(STATE);
-    setGauge(p, "FORECAST-BASED - from a predicted profile, not a measured one");
+    setGauge(p, "FORECAST-BASED - from a forecast profile, not the reanalysis grid");
     document.getElementById("scored").textContent =
       "Scored: " + date + " " + String(hour).padStart(2, "0") + ":00Z (forecast profile, " +
       levels.length + " levels)";
@@ -335,7 +342,7 @@ async function runForecast() {
     out.innerHTML = `<div class="verdict forecast">
       <strong>Forecast-based.</strong> This number comes from Open-Meteo's predicted profile for
       ${date} ${String(hour).padStart(2, "0")}:00Z - ${levels.length} levels - not from a radiosonde.
-      The model was trained only on measured launches, so treat this as an indication, not a measurement.
+      The model was trained on reanalysis profiles, so treat this as an indication.
       Indices derived from the forecast: CAPE, CIN, lifted index, K index, total totals, SWEAT,
       Showalter, precipitable water, lapse rates, shear and freezing level, all computed from those
       ${levels.length} levels rather than the ~90 a real sounding carries. Nothing is zero-filled;
@@ -386,6 +393,23 @@ function renderMetrics() {
     ["At the " + (m.threshold * 100).toFixed(1) + "% alert threshold", "precision " + (m.precision * 100).toFixed(0) + "%, recall " + (m.recall * 100).toFixed(0) + "%"],
     ["Confusion matrix", m.confusion.tp + " hits, " + m.confusion.fp + " false alarms, " + m.confusion.fn + " misses, " + m.confusion.tn + " correct negatives"]
   ];
+  const c = MODEL.calibration;
+  if (c && c.after) {
+    rows.push(
+      ["Calibration", "Platt scaling on the model logit, fitted on the " + c.fit_on.n +
+        " real balloons up to 2021 (" + c.fit_on.positives + " events)"],
+      ["Checked on real balloons", c.evaluated_on.n + " launches from 2022 onward, " +
+        c.evaluated_on.positives + " events (base rate " + (c.evaluated_on.base_rate * 100).toFixed(2) + "%)"],
+      ["Mean probability there", "was " + (c.before.mean_predicted * 100).toFixed(2) +
+        "% before calibration, " + (c.after.mean_predicted * 100).toFixed(2) +
+        "% after, against a true " + (c.evaluated_on.base_rate * 100).toFixed(2) + "%"],
+      ["Brier on real balloons", c.after.brier.toFixed(4) + " (was " + c.before.brier.toFixed(4) + ")"],
+      ["At the calibrated " + (c.after.threshold * 100).toFixed(1) + "% alert threshold",
+        "precision " + (c.after.precision * 100).toFixed(0) + "%, recall " + (c.after.recall * 100).toFixed(0) +
+        "% (" + c.after.confusion.tp + " hits, " + c.after.confusion.fp + " false alarms, " +
+        c.after.confusion.fn + " misses)"]
+    );
+  }
   document.getElementById("metrics").innerHTML = rows.map(r => `<div class="mrow"><div class="mk">${r[0]}</div><div class="mv">${r[1]}</div></div>`).join("");
   const imp = (MODEL.importance || []).slice(0, 10);
   const mx = Math.max(...imp.map(i => i.value), 1e-9);
@@ -402,6 +426,9 @@ function renderMetrics() {
     24 hours after the sounding. That is roughly the top 2% of soundings. It is <em>not</em> the India
     Meteorological Department definition of a cloudburst (100 mm in one hour), which this rainfall
     dataset cannot resolve - its largest hourly total in eleven years is 27.8 mm.</p>
+    <p>The percentage shown is calibrated against real balloon launches, not just against the
+    reanalysis profiles the model learned from. A number of 5% means about five in a hundred such
+    soundings were followed by the event - it is a rate, not a forecast of what will happen.</p>
     <p>One sounding describes one column of air at one moment. Storms that miss the column but flood
     the city score low; humid unstable columns that never rain score high.</p>
     <p>Trained on ${MODEL.train_range}, ${MODEL.n_train_rows} soundings. It knows nothing outside that
@@ -411,6 +438,7 @@ function renderMetrics() {
 
 async function boot() {
   MODEL = await (await fetch("model.json", { cache: "no-cache" })).json();
+  if (MODEL.calibration && MODEL.calibration.threshold) MODEL.threshold = MODEL.calibration.threshold;
   const name = MODEL.kind === "gbdt" ? "gradient-boosted" : "logistic-regression";
   const sub = document.querySelector("header .sub");
   if (sub) sub.textContent = `A ${name} model trained on eleven years of upper-air profiles for ` +

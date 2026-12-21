@@ -146,6 +146,27 @@ def main():
     extra["MEASURED_POS"] = str(ms.get("positives", 0))
     extra["MEASURED_MEAN"] = f"{ms.get('mean_predicted', 0):.3f}"
     extra["MEASURED_BASE"] = f"{ms.get('base_rate', 0)*100:.2f}%"
+    cal = met.get("calibration", {})
+    ca = cal.get("after", {})
+    cb = cal.get("before", {})
+    ev = cal.get("evaluated_on", {})
+    fit = cal.get("fit_on", {})
+    extra.update({
+        "CAL_A": f"{cal.get('platt_a', 0):.4f}",
+        "CAL_B": f"{cal.get('platt_b', 0):.4f}",
+        "CAL_FIT_N": f"{fit.get('n', 0):,}",
+        "CAL_FIT_POS": str(fit.get("positives", 0)),
+        "CAL_EVAL_N": f"{ev.get('n', 0):,}",
+        "CAL_EVAL_POS": str(ev.get("positives", 0)),
+        "CAL_BASE": f"{ev.get('base_rate', 0)*100:.2f}%",
+        "CAL_MEAN_BEFORE": f"{cb.get('mean_predicted', 0)*100:.2f}%",
+        "CAL_MEAN_AFTER": f"{ca.get('mean_predicted', 0)*100:.2f}%",
+        "CAL_BRIER_BEFORE": f"{cb.get('brier', 0):.4f}",
+        "CAL_BRIER_AFTER": f"{ca.get('brier', 0):.4f}",
+        "CAL_THR": f"{ca.get('threshold', 0)*100:.2f}%",
+        "CAL_PREC": f"{ca.get('precision', 0)*100:.0f}%",
+        "CAL_RECALL": f"{ca.get('recall', 0)*100:.0f}%",
+    })
     vals = {
         "HEADLINE": head, "HONEST_READING": reading, "THRESHOLD_TABLE": thr_table,
         "DROP_TABLE": drop_table, "COVERAGE_TABLE": "\n".join(cov),

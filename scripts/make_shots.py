@@ -25,22 +25,20 @@ FONT_PATHS = [
 ]
 
 SHOTS = [
-    ("01-inventory", "List every available sounding",
-     "python3 scripts/fetch_uwyo.py inventory", 22),
-    ("02-fetch", "Download the soundings (polite mode)",
-     "python3 -c \"import os;print('cached soundings:', len(os.listdir('data/raw/uwyo_cache')))\"", 6),
-    ("03-clean", "Clean the raw records and write the drop ledger",
-     "python3 scripts/clean_soundings.py", 30),
-    ("04-features", "Build the feature matrix and join the rainfall label",
-     "python3 scripts/build_features.py", 14),
-    ("05-train", "Train, evaluate on forward-chaining folds, export the model",
-     "python3 scripts/train.py", 30),
-    ("06-model", "Inspect the exported model the browser will run",
-     "python3 -c \"import json;m=json.load(open('models/model.json'));print('kind:',m['kind']);print('features:',len(m['features']));print('threshold: %.4f'%m['threshold']);print('trained through:',m['train_range']);print('first 6 coefficients:');[print('  %-22s %+.4f'%(f,c)) for f,c in list(zip(m['features'],m['coef']))[:6]]\"", 14),
-    ("07-thermo-check", "Check the browser port against the Python implementation",
+    ("01-psl", "Fetch the pressure-level profiles from NOAA PSL",
+     "python3 scripts/fetch_psl.py 2024", 8),
+    ("02-features", "Build the feature matrix from the profiles and join the rainfall label",
+     "python3 scripts/build_features_psl.py", 16),
+    ("03-train", "Train on profiles, then score the measured balloons",
+     "python3 scripts/train_psl.py", 30),
+    ("04-export", "Inspect the exported model the browser will run",
+     "python3 -c \"import json;m=json.load(open('models/model.json'));print('kind:',m['kind']);print('trees:',len(m.get('trees',[])));print('features:',len(m['features']));print('threshold: %.4f'%m['threshold']);print('trained:',m['train_range'],'on',m['n_train_rows'],'profiles');print('measured check:',m['measured_check'])\"", 12),
+    ("05-thermo-check", "Check the browser port against the Python implementation",
      "python3 scripts/check_thermo.py", 12),
-    ("08-serve", "Serve the app locally and read it back",
-     "python3 -c \"import http.server,socketserver,threading,urllib.request,os;os.chdir('site');h=http.server.SimpleHTTPRequestHandler;h.log_message=lambda *a,**k:None;s=socketserver.TCPServer(('127.0.0.1',8765),h);t=threading.Thread(target=s.serve_forever,daemon=True);t.start();r=urllib.request.urlopen('http://127.0.0.1:8765/index.html');b=r.read().decode();print('HTTP',r.status,len(b),'bytes');print('title:',b.split('<title>')[1].split('</title>')[0]);print('model.json loads:',len(urllib.request.urlopen('http://127.0.0.1:8765/model.json').read()),'bytes');s.shutdown()\"", 10),
+    ("06-export-check", "Check the browser's tree walk against Python on one row",
+     "python3 scripts/check_export.py", 8),
+    ("07-serve", "Serve the app locally and read it back",
+     "python3 -c \"import http.server,socketserver,threading,urllib.request,os;os.chdir('docs');h=http.server.SimpleHTTPRequestHandler;h.log_message=lambda *a,**k:None;s=socketserver.TCPServer(('127.0.0.1',8766),h);t=threading.Thread(target=s.serve_forever,daemon=True);t.start();r=urllib.request.urlopen('http://127.0.0.1:8766/index.html');b=r.read().decode();print('HTTP',r.status,len(b),'bytes');print('title:',b.split('<title>')[1].split('</title>')[0]);print('model.json:',len(urllib.request.urlopen('http://127.0.0.1:8766/model.json').read()),'bytes');print('record.json:',len(urllib.request.urlopen('http://127.0.0.1:8766/record.json').read()),'bytes');s.shutdown()\"", 10),
 ]
 
 
