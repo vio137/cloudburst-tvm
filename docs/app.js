@@ -384,19 +384,15 @@ function applyIndices(idx) {
 
 function renderMetrics() {
   const m = MODEL.metrics;
-  const rows = [
-    ["Held-out period", m.n + " soundings, " + m.positives + " extreme-rain events"],
-    ["Base rate", (m.base_rate * 100).toFixed(2) + "%"],
-    ["ROC AUC", m.roc_auc == null ? "n/a" : m.roc_auc.toFixed(3) + (m.roc_auc_ci95 ? " (95% CI " + m.roc_auc_ci95[0].toFixed(2) + "-" + m.roc_auc_ci95[1].toFixed(2) + ")" : "")],
-    ["Average precision", m.average_precision == null ? "n/a" : m.average_precision.toFixed(3)],
-    ["Brier score", m.brier.toFixed(4) + " (lower is better)"],
-    ["At the " + (m.threshold * 100).toFixed(1) + "% threshold, on profiles", "precision " + (m.precision * 100).toFixed(0) + "%, recall " + (m.recall * 100).toFixed(0) + "%"],
-    ["Confusion matrix, on profiles", m.confusion.tp + " hits, " + m.confusion.fp + " false alarms, " + m.confusion.fn + " misses, " + m.confusion.tn + " correct negatives"]
-  ];
-  const head = rows.length;
   const c = MODEL.calibration;
+  // Order matters: the gauge line first, then the balloon evidence behind it, then the model's own
+  // hold-out on reanalysis profiles as supporting context. Leading with the profile block invites a
+  // reader to take its raw threshold for the line drawn on the gauge.
+  const rows = [];
   if (c && c.after) {
-    const cal_rows = [
+    rows.push(
+      ["The line on the gauge", (c.after.threshold * 100).toFixed(1) +
+        "% - the calibrated evaluation threshold, chosen on real balloons (see below), not on the profiles"],
       ["Calibration", "Platt scaling on the model logit, fitted on the " + c.fit_on.n +
         " real balloons up to 2021 (" + c.fit_on.positives + " events)"],
       ["Checked on real balloons", c.evaluated_on.n + " launches from 2022 onward, " +
@@ -404,14 +400,27 @@ function renderMetrics() {
       ["Mean probability there", "was " + (c.before.mean_predicted * 100).toFixed(2) +
         "% before calibration, " + (c.after.mean_predicted * 100).toFixed(2) +
         "% after, against a true " + (c.evaluated_on.base_rate * 100).toFixed(2) + "%"],
-      ["Brier on real balloons", c.after.brier.toFixed(4) + " (was " + c.before.brier.toFixed(4) + ")"],
-      ["At the calibrated " + (c.after.threshold * 100).toFixed(1) + "% evaluation threshold",
+      ["Brier on real balloons", c.after.brier.toFixed(4) + " (was " + c.before.brier.toFixed(4) +
+        "; the base-rate Brier is " + (c.evaluated_on.base_rate * (1 - c.evaluated_on.base_rate)).toFixed(4) + ")"],
+      ["At that line, on those balloons",
         "precision " + (c.after.precision * 100).toFixed(0) + "%, recall " + (c.after.recall * 100).toFixed(0) +
         "% (" + c.after.confusion.tp + " hits, " + c.after.confusion.fp + " false alarms, " +
-        c.after.confusion.fn + " misses)"]
-    ];
-    rows.unshift(...cal_rows);
+        c.after.confusion.fn + " misses)"],
+      ["Supporting context", "the model's own hold-out on the reanalysis profiles it learned from, below"]
+    );
   }
+  rows.push(
+    ["On profiles: held-out period", m.n + " profiles, " + m.positives + " extreme-rain events"],
+    ["On profiles: base rate", (m.base_rate * 100).toFixed(2) + "%"],
+    ["On profiles: ROC AUC", m.roc_auc == null ? "n/a" : m.roc_auc.toFixed(3) + (m.roc_auc_ci95 ? " (95% CI " + m.roc_auc_ci95[0].toFixed(2) + "-" + m.roc_auc_ci95[1].toFixed(2) + ")" : "")],
+    ["On profiles: average precision", m.average_precision == null ? "n/a" : m.average_precision.toFixed(3)],
+    ["On profiles: Brier", m.brier.toFixed(4) + " (lower is better)"],
+    ["On profiles: at its own " + (m.threshold * 100).toFixed(1) + "% threshold",
+      "precision " + (m.precision * 100).toFixed(0) + "%, recall " + (m.recall * 100).toFixed(0) +
+      "% - this is not the line on the gauge"],
+    ["On profiles: confusion matrix", m.confusion.tp + " hits, " + m.confusion.fp + " false alarms, " +
+      m.confusion.fn + " misses, " + m.confusion.tn + " correct negatives"]
+  );
   document.getElementById("metrics").innerHTML = rows.map(r => `<div class="mrow"><div class="mk">${r[0]}</div><div class="mv">${r[1]}</div></div>`).join("");
   const imp = (MODEL.importance || []).slice(0, 10);
   const mx = Math.max(...imp.map(i => i.value), 1e-9);
