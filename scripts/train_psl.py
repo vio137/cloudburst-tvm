@@ -194,10 +194,10 @@ def main():
     model["measured_check"] = {k: met["measured_soundings"][k]
                                for k in ("n", "positives", "roc_auc", "average_precision")}
     if "platt_a" in met.get("calibration", {}):
-        model["calibration"] = {"platt_a": met["calibration"]["platt_a"],
-                                "platt_b": met["calibration"]["platt_b"],
-                                "threshold": met["calibration"]["after"]["threshold"],
-                                "note": "applied to the displayed probability; the ranking is unchanged"}
+        # The whole block goes into the exported model: the page prints the fit/check split and the
+        # before-and-after numbers next to the prediction, and it should not need a second file.
+        model["calibration"] = dict(met["calibration"],
+                                    note="applied to the displayed probability; the ranking is unchanged")
     os.makedirs(os.path.join(ROOT, "models"), exist_ok=True)
     json.dump(model, open(os.path.join(ROOT, "models", "model.json"), "w"), indent=1)
     json.dump(met, open(os.path.join(ROOT, "models", "metrics.json"), "w"), indent=2)

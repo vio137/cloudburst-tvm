@@ -11843,9 +11843,37 @@
   "average_precision": 0.06516446526478346
  },
  "calibration": {
+  "method": "Platt scaling on the model logit, fitted on measured launches up to 2021",
+  "why": "30 positive measured cases is too few for isotonic regression, which would step between individual points; Platt has two parameters and cannot overfit that way",
   "platt_a": 0.7685965822331139,
   "platt_b": -2.29114174595878,
-  "threshold": 0.07138686121406064,
+  "fit_on": {
+   "n": 1268,
+   "positives": 22
+  },
+  "threshold_chosen_on": "the fit half, by F1, so the eval numbers below are not tuned",
+  "evaluated_on": {
+   "n": 545,
+   "positives": 8,
+   "base_rate": 0.014678899082568808
+  },
+  "before": {
+   "mean_predicted": 0.06250583799053631,
+   "brier": 0.019861678009624184
+  },
+  "after": {
+   "mean_predicted": 0.011906260850050412,
+   "brier": 0.014163234425706842,
+   "threshold": 0.07138686121406064,
+   "precision": 0.5,
+   "recall": 0.125,
+   "confusion": {
+    "tn": 536,
+    "fp": 1,
+    "fn": 7,
+    "tp": 1
+   }
+  },
   "note": "applied to the displayed probability; the ranking is unchanged"
  }
 }
