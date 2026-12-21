@@ -311,6 +311,7 @@ async function runForecast() {
       sounding if you have one.</p>`;
     setGauge(0, "no forecast available for that date");
     document.getElementById("prob").textContent = "--";
+    document.getElementById("scored").textContent = "";
     return;
   }
   out.innerHTML = `<p class="msg">Fetching the forecast profile…</p>`;
@@ -327,6 +328,9 @@ async function runForecast() {
     STATE.is_00z = hour === 0 ? 1 : 0;
     const p = predict(STATE);
     setGauge(p, "FORECAST-BASED - from a predicted profile, not a measured one");
+    document.getElementById("scored").textContent =
+      "Scored: " + date + " " + String(hour).padStart(2, "0") + ":00Z (forecast profile, " +
+      levels.length + " levels)";
     renderDrivers(STATE);
     out.innerHTML = `<div class="verdict forecast">
       <strong>Forecast-based.</strong> This number comes from Open-Meteo's predicted profile for

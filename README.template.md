@@ -299,6 +299,20 @@ docs/       the web app (index.html, app.js, thermo.js, style.css, model.json), 
             data-sources.md, walkthrough-model.md, walkthrough-app.md, figs/, shots/
 ```
 
+## Using the app
+
+The app has three ways in, and they are not interchangeable:
+
+| Mode | What it scores | What it tells you |
+|---|---|---|
+| A date in the record | a measured launch from the archive | the model's probability next to what actually happened, including whether it was a hit, a miss or a false alarm |
+| A future date | a profile built from the Open-Meteo forecast for the station point | a forecast-based probability, labelled as such on the result, capped at the 16-day forecast horizon |
+| A pasted sounding | any profile you paste | the probability for that profile, with the indices computed in the browser |
+
+`docs/record.json` carries every scored launch ({{N_ROWS}} rows, 405 kB) so a date can be
+answered without a network call. The forecast mode is the only part of the page that talks to
+anything, and it calls Open-Meteo directly from the browser.
+
 ## Walkthroughs
 
 - [How the model was built](docs/walkthrough-model.md) - every step, with the command and its
