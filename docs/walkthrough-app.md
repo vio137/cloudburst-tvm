@@ -1,129 +1,243 @@
 # How the web app was made
 
-The app is a static page. There is no backend, no build step and no dependency: `docs/`
-contains an `index.html`, two JavaScript files, a stylesheet, the exported model, the record
-payload and three figures. GitHub Pages serves that directory directly.
+The app is a static page: no backend, no build step, no dependency. `docs/` holds `index.html`,
+two JavaScript files, a stylesheet, the exported model, the record payload and three figures, and
+GitHub Pages serves that directory as it stands.
 
-The screenshots in this document are real captures of the live page at
-https://vio137.github.io/cloudburst-tvm/, taken with a headless browser pointed at the deployed
-URL - not mock-ups. (The terminal images in [walkthrough-model.md](walkthrough-model.md) are
-renderings of captured output, and that document says so; these are actual screen captures.)
+The screenshots of the page below are real captures of the deployed site at
+https://vio137.github.io/cloudburst-tvm/. The terminal images in this document and in
+[walkthrough-model.md](walkthrough-model.md) are renderings of captured output, and both
+documents say so where they appear.
+
+Every step has the same shape as the model walkthrough: **what** was done, **why** that and not
+the alternative, with the number that decided it, and **proof**.
 
 ---
 
-## The three ways in
+## The three ways in, and what each one is actually scoring
 
-**1. A date in the record** (the default view). Pick a date and a launch hour; the page shows
-the model's probability for that launch next to what actually happened, so the answer is
-checkable at a glance rather than taken on trust.
+| Mode | What it scores | Is it measured? |
+|---|---|---|
+| A date in the record | an R1 **reanalysis profile** for that launch time | No - it is a model product, the same kind of thing the model learned from |
+| A future date | a profile built from the Open-Meteo **forecast** for the station point | No - it is a prediction of a profile |
+| A pasted sounding | whatever the user pastes, typically a real radiosonde | **Yes** - the only mode where the input is a measurement |
+
+That table is the reason the labels in the app changed. Record mode used to say "measured launch"
+next to each scored row, which was true of the earlier build and false of this one: those rows are
+reanalysis profiles. Every place that implied a measurement now says profile, and the forecast
+caption says "forecast profile, not the reanalysis grid".
 
 ![Record mode](shots/09-app-record.png)
 
-**2. A future date.** No radiosonde exists for a date that has not happened, so the page builds
-a profile from the Open-Meteo forecast for the station point and scores that. The result is
-labelled forecast-based everywhere it appears, and the page says how many levels the profile
-had and that nothing was zero-filled.
+---
 
-![Forecast mode](shots/11-app-forecast.png)
+## Step 1 - Why the physics is recomputed in the browser at all
 
-**3. A pasted sounding.** Any profile can be pasted and scored, which is how the app can answer
-for a date outside both the record and the forecast horizon, if you have the sounding.
+**What.** `docs/thermo.js` is a full port of `scripts/thermo.py`: saturation vapour pressure,
+LCL, the pseudoadiabatic lapse rate integrated in log pressure over 120 steps, CAPE and CIN with a
+virtual-temperature correction, and the derived indices. It runs on any profile the user supplies
+or the forecast returns.
+
+**Why not precompute everything server-side, or at training time only.** Two of the three modes
+take input that did not exist when the model was trained: a pasted sounding, and a forecast
+profile for tomorrow. A page that could only answer from a precomputed table could not answer the
+question the app exists for. The alternative, sending the profile to a server to be turned into
+indices, would require a backend, an upload of the user's data, and a network round trip for a
+calculation that takes milliseconds locally.
+
+**What it costs.** About 12 kB of JavaScript and the obligation to prove the port is exact, which
+is Step 3. That obligation is the real price, and it is paid with a check that runs on every
+build.
 
 ---
 
-## Step 1 - Export the model in a form a browser can evaluate
+## Step 2 - Ship the feature table, not the raw profiles
 
-`scripts/train.py` writes `models/model.json`. For a logistic regression that is the entire
-model in plain numbers: standardisation means and scales, 32 coefficients, an intercept, the
-alert threshold, and the training medians used to fill anything a caller does not supply.
-
-![Exported model](shots/06-model.png)
-
-The page evaluates it in four lines:
-
-```js
-let z = MODEL.intercept;
-for (let i = 0; i < f.length; i++)
-  z += MODEL.coef[i] * ((val(x, f[i]) - MODEL.mean[i]) / MODEL.scale[i]);
-return 1 / (1 + Math.exp(-z));
-```
-
-If the boosted trees had won, the same file would carry `kind: "gbdt"` with the trees as arrays
-of feature indices, thresholds, children and leaf values, and the page would walk them. That
-path is implemented in `docs/app.js` and was exercised during development; the logistic
-regression won on the pooled evaluation, so that is what ships.
-
-## Step 2 - Bundle the record so a date can be scored without a network call
-
-`scripts/build_site.py` writes `docs/record.json`: one row per sounding the model can answer
-for, holding the launch time, the observed outcome, the 6-hour peak rainfall and the 32-feature
-vector in model order.
+**What.** `scripts/build_site.py` writes `docs/record.json`: one row per profile the model can
+answer for, holding the launch time, the observed outcome, the 6-hour peak rainfall, and the
+32-feature vector in model order.
 
 ```
-1782 rows, 405 kB
+7458 rows, 1821 kB
 ```
 
-405 kB is small enough to ship with the page and avoids a round trip on every date change. The
-raw profiles are not bundled - a date does not need to draw the sounding, only to score it.
+**Why the feature table and not the profiles.** The raw profiles for the same record - 7,458 rows
+of 17 levels and five fields each - come to roughly 4.4 MB as JSON, and every date change would
+then have to recompute 32 indices in the browser, including a 120-step parcel integration per
+CAPE variant. The feature table is 1.8 MB and needs no derivation. The raw profiles are not
+needed to answer a date; they are needed only to draw a sounding, which the page does not do.
 
-## Step 3 - Port the thermodynamics, then prove the port is exact
+**Why not fetch the row from a server on each date change.** That turns a static page into a
+service with an availability problem, and a round trip per click for data that is 1.8 MB in total.
+The whole record ships once, cached, and every later interaction is local.
 
-The pasted-sounding and forecast paths both need CAPE, the lifted index and the rest computed
-in the browser. `docs/thermo.js` is a direct port of `scripts/thermo.py` - same functions, same
-order, same clamps.
+**Why the payload carries the label.** Showing the model's probability next to what actually
+happened, including whether it was a hit, a miss or a false alarm, is what makes the number
+checkable instead of trusted. That is the entire reason record mode is the default view.
 
-A port that is "close enough" is not good enough when the numbers are the product, so the two
-implementations are checked against each other on real soundings:
+---
+
+## Step 3 - Prove the browser's thermodynamics equal Python's
+
+**What.** `scripts/check_thermo.py` runs both implementations over six real soundings and prints
+the largest absolute difference per index.
 
 ```bash
 python3 scripts/check_thermo.py
 ```
 
-![Thermodynamics check](shots/07-thermo-check.png)
+![Thermodynamics check](shots/thermo-check.png)
 
-Six real soundings, sixteen indices, largest absolute difference 0.000000. The check exits
-non-zero if any feature disagrees by more than 0.01.
+```
+feature                max abs diff
+cape_sb                       0.000
+cin_sb                        0.000
+cape_ml                       0.000
+cape_mu                       0.000
+lifted_index                  0.000
+k_index                       0.000
+total_totals                  0.000
+sweat                         0.000
+showalter                     0.000
+precipitable_water            0.000
+...
+compared 6 soundings, 16 features
+largest absolute difference: 0.000000
+```
 
-## Step 4 - Build a profile from a forecast
+**Why a check rather than care.** A port that is "close enough" is not good enough when the number
+is the product. A sign error in the virtual-temperature correction, or a lapse-rate step applied
+in the wrong direction, produces a plausible number that is silently wrong, and no amount of
+reading the code reliably finds it. The check exits non-zero if any index disagrees by more than
+0.01, so a bad port cannot be published by accident.
 
-The forecast path calls Open-Meteo's forecast endpoint for 8.4833 N, 76.95 E with the
+**What it found.** This check was failing with exit 1 while the documentation was being written,
+because it still pointed at the pre-rename path `site/thermo.js` while the file had moved to
+`docs/thermo.js`. The failure was a broken path, not a wrong number, and it is exactly the kind of
+thing that would have sat in a green-looking repo if the check had not been run for real.
+
+---
+
+## Step 4 - Prove the browser's tree walk equals Python's, including the calibration
+
+**What.** `scripts/check_export.py` takes one real row of features, runs the Python tree walk,
+runs the same walk in node against the same `docs/model.json`, and compares both the raw
+probability and the calibrated one.
+
+```bash
+python3 scripts/check_export.py
+```
+
+![Export check](shots/export-check.png)
+
+```
+launch 2025-11-23 00:00:00+00:00
+                    python     browser        diff
+tree walk       25.442339%  25.442339%    0.00e+00
+calibrated       4.239095%   4.239095%    0.00e+00
+
+max difference 0.00e+00 (tolerance 1e-06)
+```
+
+**Why this check exists separately from Step 3.** The thermodynamics could be perfect and the
+model could still be evaluated wrongly: a tree walk that takes the wrong branch on a tie, or a
+calibration applied in the wrong order, gives a wrong number with no symptom. This check also
+covers the calibration, because the calibration is now part of what the page displays.
+
+**Why it previously did not count.** The earlier version of this script printed a hard-coded
+"browser reported 20.7%" line next to Python's number. That is not a check; it is a sentence that
+looks like one. It now runs the browser's own arithmetic and fails on a difference above 1e-6.
+
+---
+
+## Step 5 - Build a profile from a forecast, and label it as one
+
+**What.** The forecast path calls Open-Meteo's forecast endpoint for 8.4833 N, 76.95 E with the
 pressure-level variables it needs:
 
 ```
 temperature_850hPa, relative_humidity_850hPa, geopotential_height_850hPa,
-wind_speed_850hPa, wind_direction_850hPa     (and the same for 12 pressure levels)
+wind_speed_850hPa, wind_direction_850hPa        (and the same for 12 pressure levels)
 surface_pressure, temperature_2m, relative_humidity_2m
 ```
 
-Wind speed comes back in km/h and is converted to m/s; relative humidity is converted to a
-dewpoint inside `thermo.js`; levels the forecast does not return are left out rather than
-filled with zeros. The endpoint sends `access-control-allow-origin: *`, so the static page can
-call it directly with no proxy.
+Wind speed arrives in km/h and is converted to m/s, relative humidity is converted to a dewpoint
+inside `thermo.js`, and levels the forecast does not return are left out rather than zero-filled.
+The endpoint sends `access-control-allow-origin: *`, so a static page can call it directly.
 
-The horizon is capped at 16 days. A date beyond that gets a plain message instead of a number.
+![Forecast mode](shots/11-app-forecast.png)
 
-## Step 5 - Explain the number, don't just print it
+**Why forecast mode is labelled separately, everywhere.** A forecast profile is not a
+measurement, and the difference is not cosmetic: the model was trained on reanalysis profiles,
+which are themselves a model product but a different one, with a different vertical resolution
+and a different humidity treatment. The page states, on the result itself and not in a footnote,
+how many levels the forecast returned and that nothing was zero-filled, so a reader can see how
+much of a profile the number rests on.
 
-The page shows what moved the prediction. For each feature it re-runs the model with that one
-input set to the training median and reports the difference in percentage points. That works
-identically for the logistic regression and for a tree ensemble, needs no library, and is
-honest about what it is: a one-at-a-time sensitivity, not a causal decomposition.
+**Why the horizon is capped at 16 days.** That is where the forecast endpoint stops returning
+pressure levels. A date beyond it gets a plain message instead of a number, because a number
+there would be invented.
 
-## Step 6 - Serve it and check it actually loads
+---
+
+## Step 6 - Explain the number instead of printing it
+
+**What.** For each feature the page re-runs the model with that one input set to the training
+median and reports the change in percentage points.
+
+**Why one-at-a-time and not SHAP.** It needs no library, works identically for a tree ensemble
+and for a logistic regression, and is honest about what it is: a sensitivity, not a causal
+decomposition. SHAP would be more principled and would mean shipping a few hundred kilobytes of
+explainer to say something the target user - someone asking whether tomorrow looks dangerous -
+does not need.
+
+---
+
+## Step 7 - Why the alert line sits where it sits
+
+**What.** The gauge marks one threshold, and every mode is compared against it. It is the
+calibrated line, 7.1%, not the raw model threshold of 10.9%.
+
+**Why the calibrated one.** The raw threshold was chosen on profiles and means something different
+after the Platt scale, which is a monotone squeeze: the same cut in ranking terms lands at a much
+lower probability. Leaving the raw number on the gauge would have drawn the line in the wrong place
+and made every displayed probability look like a false alarm.
+
+**Why that particular value.** It is the F1-optimal cut on the calibration half of the measured
+launches (the 1,268 launches up to 2021), chosen there so that the precision and recall reported on
+the 2022-onward half are not tuned to the eight events they are measured on. On that check half it
+flags 2 of 545 launches, catching 1 of 8 events with 1 false alarm. That is a conservative
+operating point and it is unstable at this sample size, which is why the app shows the line with
+its counts rather than the probability alone.
+
+---
+
+## Step 8 - Serve it, then check it actually loads
+
+**What.** The page is served from a local HTTP server and read back over the wire.
 
 ```bash
 cd docs && python3 -m http.server 8000
 ```
 
-![Serve](shots/08-serve.png)
+![Serve](shots/serve.png)
 
-The captured check fetches `index.html` and `model.json` over HTTP and reports the status, the
-title and the model size, so a broken relative path fails loudly rather than silently showing
-an empty page.
+```
+HTTP 200 5059 bytes
+title: Thiruvananthapuram extreme-rain predictor
+model.json: 136801 bytes
+record.json: 1864694 bytes
+```
 
-## Step 7 - Publish
+**Why read it back instead of opening the file.** A `file://` open does not exercise the paths the
+deployed page uses. A wrong relative path, a missing JSON or a case-mismatched filename fails
+silently in a browser as a blank panel, and this check turns it into a non-zero exit.
 
-Pages is enabled on the `main` branch, `/docs` folder, through the Pages API:
+---
+
+## Step 9 - Publish
+
+Pages is enabled on `main`, `/docs`, through the Pages API:
 
 ```bash
 curl -X POST -H "Authorization: token $TOKEN" \
@@ -131,8 +245,10 @@ curl -X POST -H "Authorization: token $TOKEN" \
   -d '{"source":{"branch":"main","path":"/docs"}}'
 ```
 
-Script tags carry a version query (`app.js?v=6`) because GitHub Pages caches aggressively and a
-stale `app.js` against a fresh `index.html` is a confusing failure.
+Script tags carry a version query (`app.js?v=10`) because GitHub Pages caches aggressively: a
+stale `app.js` against a fresh `index.html` is a confusing failure, and it happened during this
+build. A check of the bare URL can still return the previous file for about ten minutes after a
+push; appending a query string returns the current one.
 
 ---
 
@@ -140,9 +256,10 @@ stale `app.js` against a fresh `index.html` is a confusing failure.
 
 - It does not call a server for the record or the model. Only the forecast lookup leaves the
   browser, and the page says so.
-- It does not hide the model's weakness: the measured metrics, the base rate and the training
-  range are on the page, next to the prediction.
+- It does not hide the model's weaknesses: the calibration table, the base rate, the training
+  range and the fact that the record stops on 17 March 2026 are on the page, next to the
+  prediction.
 - It does not call the output a cloudburst probability. It says extreme-rain probability and
   states the definition underneath.
-- It does not present a forecast-based number as a measurement. That label is on the result
-  itself, not in a footnote.
+- It does not present a reanalysis or forecast profile as a measurement, and it does not present
+  a calibrated probability as a forecast of what will happen.
