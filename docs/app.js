@@ -410,8 +410,8 @@ function renderMetrics() {
 }
 
 async function boot() {
-  MODEL = await (await fetch("model.json")).json();
-  RECORD = await (await fetch("record.json")).json();
+  MODEL = await (await fetch("model.json", { cache: "no-cache" })).json();
+  RECORD = await (await fetch("record.json", { cache: "no-cache" })).json();
   STATE = Object.assign({}, MODEL.feature_medians);
   buildManual();
   renderMetrics();
