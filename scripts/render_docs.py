@@ -25,11 +25,12 @@ def main():
     gb = met["gbdt"]["pooled"]
     chosen = met["chosen"]
     c = met[chosen]["pooled"]
-    n_pos = build["positives"]
-    base = build["base_rate"]
+    md = met["data"]
+    n_pos = md["positives"]
+    base = md["base_rate"]
 
     head = (
-        f"Trained on {build['rows']:,} soundings with {n_pos} extreme-rain cases "
+        f"Trained on {md['rows']:,} soundings with {n_pos} extreme-rain cases "
         f"(a base rate of {base*100:.1f}%), the model separates the held-out years with a "
         f"pooled ROC AUC of **{c['roc_auc']:.2f}** (95% CI {c['roc_auc_ci95'][0]:.2f}-"
         f"{c['roc_auc_ci95'][1]:.2f}) and average precision of **{c['average_precision']:.3f}** "
@@ -42,9 +43,11 @@ def main():
     )
 
     reading = (
-        f"the model is better than chance and probably useful as a screening signal, but "
-        f"{c['positives']} positive cases cannot establish a precise operating point. Treat the "
-        f"ranking as informative and the probability as approximate."
+        f"the feature table holds {build['rows']:,} labelled soundings and the model is fitted "
+        f"on the {md['rows']:,} of them that have every core index. It is better than chance and "
+        f"probably useful as a screening signal, but {c['positives']} positive cases cannot "
+        f"establish a precise operating point. Treat the ranking as informative and the "
+        f"probability as approximate."
     )
 
     thr_rows = [

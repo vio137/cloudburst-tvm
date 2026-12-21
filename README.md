@@ -29,11 +29,11 @@ word "cloudburst".
 
 ## Headline results
 
-Trained on 1,923 soundings with 37 extreme-rain cases (a base rate of 1.9%), the model separates the held-out years with a pooled ROC AUC of **0.83** (95% CI 0.72-0.93) and average precision of **0.115** against a base rate of 0.017. At the alert threshold it catches 6 of 11 events, with 54 false alarms.
+Trained on 1,782 soundings with 30 extreme-rain cases (a base rate of 1.7%), the model separates the held-out years with a pooled ROC AUC of **0.83** (95% CI 0.72-0.93) and average precision of **0.115** against a base rate of 0.017. At the alert threshold it catches 6 of 11 events, with 54 false alarms.
 
 The interpretable logistic regression beat the gradient-boosted trees on the pooled out-of-sample predictions (AUC 0.83 vs 0.72), so the logistic regression is what ships.
 
-Read those honestly: the model is better than chance and probably useful as a screening signal, but 11 positive cases cannot establish a precise operating point. Treat the ranking as informative and the probability as approximate.
+Read those honestly: the feature table holds 1,923 labelled soundings and the model is fitted on the 1,782 of them that have every core index. It is better than chance and probably useful as a screening signal, but 11 positive cases cannot establish a precise operating point. Treat the ranking as informative and the probability as approximate.
 
 ---
 
@@ -174,7 +174,7 @@ Coverage by year, and by launch hour:
 | 2024 | 15 | 0 |
 | 2025 | 18 | 1 |
 | 2026 | 420 | 5 |
-| **total** | **1923** | **37** |
+| **total** | **1923** | **30** |
 
 Launch hours: 0Z: 1146, 11Z: 16, 12Z: 521, 23Z: 240. The archive holds 3,212 reports for this station; 1993 were downloaded and 1925 survived cleaning. The rest were not retrievable in the time available because the archive rate-limits this client with a timed cooldown; `python3 scripts/fetch_uwyo.py polite` resumes the pull and never re-requests a record it already holds. The 23Z reports are evening launches filed under a 23Z header rather than 12Z in 2022-2025.
 
@@ -188,7 +188,7 @@ Two models are compared, both on the same features:
 - **Gradient boosted trees** (`n_estimators=250`, `learning_rate=0.03`, `max_depth=2`,
   `subsample=0.8`, `min_samples_leaf=12`, `random_state=7`) - the stronger learner.
 
-**The evaluation is forward-chaining, not a single split.** With only 37 positive cases
+**The evaluation is forward-chaining, not a single split.** With only 30 positive cases
 in eleven years, a single train/test cut put six positives in the test block, which is too few
 to estimate anything. Instead the model is trained on everything up to a year and asked to
 predict the next block, walking forward:
@@ -252,7 +252,7 @@ This is the section a reader should trust least readily and read first.
 2. **The rainfall is a reanalysis grid cell.** ERA5 smooths convective cells, so the training
    labels are a smoothed version of reality. Real point rainfall is burstier than what the
    model was taught.
-3. **37 positives is a small number.** The confidence intervals say so. Any claim about
+3. **30 positives is a small number.** The confidence intervals say so. Any claim about
    a single threshold's precision or recall is fragile.
 4. **Coverage is uneven.** 1925 of the archive's 3,212 reports are in the model; 2017, 2021, 2024 and 2025 are thin in the archive itself.
 5. **One point, one moment.** A sounding describes one column of air. Sea-breeze convergence
@@ -304,7 +304,7 @@ What each step should produce:
 | `inventory` | `data/raw/sounding_list.txt` | 3,212 lines |
 | `polite` | `data/raw/uwyo_cache/*.txt` | one file per sounding; a partial run is a random sample |
 | `clean_soundings.py` | `data/clean/profiles.jsonl` | 1925 profiles kept from 1993 files |
-| `build_features.py` | `data/features.csv` | 1,923 rows, 37 positives, base rate 1.92% |
+| `build_features.py` | `data/features.csv` | 1,923 rows, 30 positives, base rate 1.68% |
 | `train.py` | `models/model.json` | pooled AUC in the 0.70-0.85 range |
 
 `data/features.csv` is committed, so the training table can be inspected without running
