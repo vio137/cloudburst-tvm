@@ -79,3 +79,13 @@ footer a { color: var(--accent); }
 .msg.warn { color: var(--warm); }
 button.link { background: none; border: none; color: var(--accent); padding: 0; font: inherit; text-decoration: underline; }
 .scored { font-size: 12px; color: var(--muted); margin: -8px 0 12px; font-variant-numeric: tabular-nums; }
+
+.caveat {
+  margin: 10px 0 6px;
+  padding: 8px 10px;
+  border-left: 3px solid #b45309;
+  background: #fffbeb;
+  color: #7c2d12;
+  font-size: 12.5px;
+  line-height: 1.35;
+}

@@ -256,7 +256,7 @@ function runRecord() {
   const crossed = hit.row.y === 1;
   const stamp = hit.row.t.slice(0, 16).replace("T", " ") + "Z";
   setGauge(p, (p >= MODEL.threshold ? "Above" : "Below") +
-    ` the alert threshold. The rain ${crossed ? "did" : "did not"} cross it.`);
+    ` the evaluation threshold. The rain ${crossed ? "did" : "did not"} cross it.`);
   document.getElementById("scored").textContent =
     "Scored: " + stamp + (hit.exact ? " (reanalysis profile)" : " (nearest reanalysis profile to that date)");
   renderDrivers(x);
@@ -378,7 +378,7 @@ function applyIndices(idx) {
     inp.value = fmt(STATE[inp.dataset.feature]);
   });
   const p = predict(STATE);
-  setGauge(p, (p >= MODEL.threshold ? "above" : "below") + " the alert threshold");
+  setGauge(p, (p >= MODEL.threshold ? "above" : "below") + " the evaluation threshold");
   renderDrivers(STATE);
 }
 
@@ -405,7 +405,7 @@ function renderMetrics() {
         "% before calibration, " + (c.after.mean_predicted * 100).toFixed(2) +
         "% after, against a true " + (c.evaluated_on.base_rate * 100).toFixed(2) + "%"],
       ["Brier on real balloons", c.after.brier.toFixed(4) + " (was " + c.before.brier.toFixed(4) + ")"],
-      ["At the calibrated " + (c.after.threshold * 100).toFixed(1) + "% alert threshold",
+      ["At the calibrated " + (c.after.threshold * 100).toFixed(1) + "% evaluation threshold",
         "precision " + (c.after.precision * 100).toFixed(0) + "%, recall " + (c.after.recall * 100).toFixed(0) +
         "% (" + c.after.confusion.tp + " hits, " + c.after.confusion.fp + " false alarms, " +
         c.after.confusion.fn + " misses)"]
