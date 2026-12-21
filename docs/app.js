@@ -135,6 +135,26 @@ function val(x, k) {
   return (v === undefined || v === null || Number.isNaN(v)) ? MODEL.feature_medians[k] : v;
 }
 
+function calibratedThreshold(m) {
+  // The line drawn on the gauge, the caption and the verdict must all come from one number, and
+  // that number is the calibrated threshold: the raw profile threshold means something different
+  // once the Platt scale is applied. Missing means the page says so, rather than quietly keeping
+  // the raw value and labelling a number against a line it did not use.
+  const c = m && m.calibration;
+  const t = c && c.after ? c.after.threshold : undefined;
+  return (typeof t === "number" && t > 0 && t < 1) ? t : null;
+}
+
+function aboveBelow(p) {
+  return MODEL.threshold == null ? "" : (p >= MODEL.threshold ? "Above" : "Below");
+}
+
+function thresholdNote(p) {
+  return MODEL.threshold == null
+    ? "No calibrated evaluation threshold in this model build, so this number has no line to sit against. "
+    : aboveBelow(p) + " the evaluation threshold. ";
+}
+
 function calibrated(p0) {
   const c = MODEL.calibration;
   if (!c || c.platt_a === undefined) return p0;
@@ -193,7 +213,13 @@ function setGauge(p, caption) {
   const pct = Math.max(0, Math.min(1, p)) * 100;
   document.getElementById("prob").textContent = pct.toFixed(1) + "%";
   document.getElementById("gauge-fill").style.width = pct + "%";
-  document.getElementById("gauge-thr").style.left = (MODEL.threshold * 100) + "%";
+  const marker = document.getElementById("gauge-thr");
+  if (MODEL.threshold == null) {
+    marker.style.display = "none";
+  } else {
+    marker.style.display = "";
+    marker.style.left = (MODEL.threshold * 100) + "%";
+  }
   document.getElementById("prob-label").textContent = caption;
 }
 
@@ -255,8 +281,7 @@ function runRecord() {
   STATE = x;
   const crossed = hit.row.y === 1;
   const stamp = hit.row.t.slice(0, 16).replace("T", " ") + "Z";
-  setGauge(p, (p >= MODEL.threshold ? "Above" : "Below") +
-    ` the evaluation threshold. The rain ${crossed ? "did" : "did not"} cross it.`);
+  setGauge(p, thresholdNote(p) + `The rain ${crossed ? "did" : "did not"} cross it.`);
   document.getElementById("scored").textContent =
     "Scored: " + stamp + (hit.exact ? " (reanalysis profile)" : " (nearest reanalysis profile to that date)");
   renderDrivers(x);
@@ -265,8 +290,8 @@ function runRecord() {
   out.innerHTML = `<div class="verdict ${crossed ? "yes" : "no"}">
       <strong>What actually happened:</strong> ${crossed ? "yes" : "no"} - the largest 6-hour total in the
       24 hours after this launch was <strong>${hit.row.r} mm</strong>, against a threshold of 20 mm.
-      ${crossed && p < MODEL.threshold ? " The model missed this one." : ""}
-      ${!crossed && p >= MODEL.threshold ? " This was a false alarm." : ""}
+      ${crossed && MODEL.threshold != null && p < MODEL.threshold ? " The model missed this one." : ""}
+      ${!crossed && MODEL.threshold != null && p >= MODEL.threshold ? " This was a false alarm." : ""}
     </div>`;
 }
 
@@ -378,7 +403,9 @@ function applyIndices(idx) {
     inp.value = fmt(STATE[inp.dataset.feature]);
   });
   const p = predict(STATE);
-  setGauge(p, (p >= MODEL.threshold ? "above" : "below") + " the evaluation threshold");
+  setGauge(p, MODEL.threshold == null
+    ? "no calibrated evaluation threshold in this model build"
+    : (p >= MODEL.threshold ? "above" : "below") + " the evaluation threshold");
   renderDrivers(STATE);
 }
 
@@ -389,6 +416,10 @@ function renderMetrics() {
   // hold-out on reanalysis profiles as supporting context. Leading with the profile block invites a
   // reader to take its raw threshold for the line drawn on the gauge.
   const rows = [];
+  if (c && c.after && MODEL.threshold == null) {
+    rows.push(["The line on the gauge", "not available - this model build carries no calibrated " +
+      "threshold, so no line is drawn and no number is called above or below one"]);
+  }
   if (c && c.after) {
     rows.push(
       ["The line on the gauge", (c.after.threshold * 100).toFixed(1) +
@@ -453,7 +484,11 @@ function renderMetrics() {
 
 async function boot() {
   MODEL = await (await fetch("model.json", { cache: "no-cache" })).json();
-  if (MODEL.calibration && MODEL.calibration.threshold) MODEL.threshold = MODEL.calibration.threshold;
+  MODEL.threshold = calibratedThreshold(MODEL);
+  if (MODEL.threshold == null) {
+    console.warn("model.json carries no calibration.after.threshold: the gauge line and the " +
+      "above/below verdict are disabled rather than falling back to the raw profile threshold");
+  }
   const name = MODEL.kind === "gbdt" ? "gradient-boosted" : "logistic-regression";
   const sub = document.querySelector("header .sub");
   if (sub) sub.textContent = `A ${name} model trained on ten years of reanalysis profiles for ` +
