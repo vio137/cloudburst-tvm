@@ -131,7 +131,7 @@ curl -X POST -H "Authorization: token $TOKEN" \
   -d '{"source":{"branch":"main","path":"/docs"}}'
 ```
 
-Script tags carry a version query (`app.js?v=5`) because GitHub Pages caches aggressively and a
+Script tags carry a version query (`app.js?v=6`) because GitHub Pages caches aggressively and a
 stale `app.js` against a fresh `index.html` is a confusing failure.
 
 ---
