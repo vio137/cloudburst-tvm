@@ -188,14 +188,14 @@ time and 18 hours after it**, so the event completes within 24 hours of launch.
 
 Why 20 mm:
 
-| Threshold | Positive soundings | Base rate |
+| Threshold | Positive profiles | Base rate |
 |---|---|---|
 {{THRESHOLD_TABLE}}
 
 The threshold sits at the point where there are still enough positive cases to measure
-something. At 35 mm there are 11 positives in the whole record, which cannot support a
+something. At 35 mm there are 29 positives in the whole record, which cannot support a
 time-based evaluation; at the 99th percentile (16.3 mm) the event is no longer extreme in any
-useful sense. 20 mm is roughly the top 2% of soundings and equals 80 mm/day if sustained,
+useful sense. 20 mm is roughly the top 2.6% of profiles and equals 80 mm/day if sustained,
 which is above IMD's own "heavy rain" daily class.
 
 IMD and the press do not share one definition of a cloudburst, and neither matches this one.

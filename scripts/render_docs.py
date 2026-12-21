@@ -7,6 +7,8 @@ Writes: README.md
 import json
 import os
 
+import pandas as pd
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
@@ -54,11 +56,14 @@ def main():
         f"probability as approximate."
     )
 
-    thr_rows = [
-        (35.0, 11), (30.0, 18), (25.0, 35), (20.0, 64), (16.3, 115),
-    ]
+    # The sensitivity table is counted on the training set that actually exists, not carried
+    # over from the earlier measured-sounding build.
+    feat = pd.read_csv(os.path.join(ROOT, "data", "features_psl.csv"))
+    mx = feat["max6h_rain"]
+    n_all = len(feat)
+    thr_rows = [(t, int((mx >= t).sum())) for t in (35.0, 30.0, 25.0, 20.0, 16.3)]
     thr_table = "\n".join(
-        f"| {t:g} mm | {n} | {n/3212*100:.2f}% |" + (" **<- used**" if t == 20.0 else "")
+        f"| {t:g} mm | {n} | {n/n_all*100:.2f}% |" + (" **<- used**" if t == 20.0 else "")
         for t, n in thr_rows)
 
     drop = clean["records_excluded"]
