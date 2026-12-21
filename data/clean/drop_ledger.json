@@ -1,6 +1,6 @@
 {
-  "files_seen": 1993,
-  "profiles_kept": 1925,
+  "files_seen": 2024,
+  "profiles_kept": 1956,
   "records_excluded": {
     "profile_too_shallow": 57,
     "off_schedule_launch_hour": 5,
@@ -11,7 +11,7 @@
     "level_duplicate_pressure": 254464
   },
   "by_year": {
-    "2016": 309,
+    "2016": 340,
     "2017": 131,
     "2018": 316,
     "2019": 270,
@@ -24,7 +24,7 @@
     "2026": 422
   },
   "by_hour": {
-    "0": 1147,
+    "0": 1178,
     "11": 16,
     "12": 522,
     "23": 240

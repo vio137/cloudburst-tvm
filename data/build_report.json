@@ -1,6 +1,6 @@
 {
-  "profiles_read": 1925,
-  "rows": 1923,
+  "profiles_read": 1956,
+  "rows": 1954,
   "dropped_after_cleaning": {
     "no_indices": 0,
     "no_rain": 2,
@@ -10,10 +10,10 @@
   "date_max": "2026-12-20 00:00:00+00:00",
   "label_threshold_mm_6h": 20.0,
   "positives": 37,
-  "base_rate": 0.01924076963078523,
+  "base_rate": 0.018935516888433982,
   "by_hour": {
     "0": {
-      "n": 1146,
+      "n": 1177,
       "pos": 17
     },
     "11": {
@@ -31,7 +31,7 @@
   },
   "by_year": {
     "2016": {
-      "n": 309,
+      "n": 340,
       "pos": 3
     },
     "2017": {
