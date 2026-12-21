@@ -165,9 +165,12 @@ Wind speed arrives in km/h and is converted to m/s, relative humidity is convert
 inside `thermo.js`, and levels the forecast does not return are left out rather than zero-filled.
 The endpoint sends `access-control-allow-origin: *`, so a static page can call it directly.
 
-The forecast mode is described here rather than pictured: the capture in this document was taken
-of record mode and the metrics panel, and a screenshot of the forecast view would show a
-different day's forecast, which is not a stable thing to publish.
+![Forecast mode](shots/11-app-forecast.png)
+
+The capture above is a real forecast run: 23 December 2026 00Z, built from 13 forecast levels,
+scoring 0.3%, with the forecast label on the result, the caveat line visible and nothing
+zero-filled. The number itself is a forecast for one day and will differ on another day; what the
+image is evidence of is the labelling and the level count.
 
 **Why forecast mode is labelled separately, everywhere.** A forecast profile is not a
 measurement, and the difference is not cosmetic: the model was trained on reanalysis profiles,
