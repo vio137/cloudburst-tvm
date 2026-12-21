@@ -78,3 +78,4 @@ footer a { color: var(--accent); }
 .verdict.forecast { background: #f3f0fb; border-left-color: #6d4bd1; }
 .msg.warn { color: var(--warm); }
 button.link { background: none; border: none; color: var(--accent); padding: 0; font: inherit; text-decoration: underline; }
+.scored { font-size: 12px; color: var(--muted); margin: -8px 0 12px; font-variant-numeric: tabular-nums; }

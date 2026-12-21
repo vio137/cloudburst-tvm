@@ -37,7 +37,98 @@ const UNITS = {
 const MANUAL = ["cape_sb", "cin_sb", "cape_mu", "lifted_index", "k_index", "total_totals",
   "precipitable_water", "lapse_700_500", "shear_0_6km", "td850", "t500", "freezing_level", "dd_700"];
 
-const EXAMPLE = ``;
+const EXAMPLE = `# 2022-08-04 23Z launch, Thiruvananthapuram (43371)
+# pressure(hPa) height(m) temp(C) dewpoint(C)
+   1001.0     66   24.2   23.9
+    964.5    390   22.3   21.7
+    926.2    744   20.7   20.0
+    887.0   1118   21.2  -37.3
+    851.6   1474   27.4   27.4
+    818.0   1831   23.4   22.0
+    785.1   2184   21.1   20.0
+    751.2   2564   16.4   16.3
+    721.8   2900    9.3    9.3
+    697.6   3186   11.6   11.6
+    674.4   3470   11.9   11.7
+    644.1   3854    9.6    9.6
+    616.4   4220    8.9    8.1
+    588.3   4605    6.0    5.9
+    562.7   4969    3.8    3.8
+    538.1   5330    1.5    1.5
+    514.8   5687   -0.7   -0.7
+    494.4   6008   -2.9   -2.9
+    473.8   6346   -4.7   -4.7
+    454.0   6682   -6.6   -6.6
+    435.8   6999   -8.9   -8.9
+    418.9   7304  -11.2  -11.2
+    403.5   7591  -13.0  -13.0
+    387.2   7904  -15.2  -15.4
+    371.9   8208  -17.5  -17.8
+    358.1   8492  -19.7  -20.1
+    345.3   8760  -21.6  -22.1
+    333.5   9015  -23.6  -24.4
+    321.8   9276  -25.6  -26.7
+    310.3   9539  -27.8  -29.0
+    297.1   9848  -30.5  -31.6
+    282.2  10211  -33.6  -34.4
+    265.1  10645  -37.5  -38.0
+    248.3  11093  -41.6  -42.1
+    230.2  11600  -46.3  -46.4
+    219.0  11932  -48.7  -48.7
+    208.5  12253  -51.5  -84.2
+    199.8  12526  -54.2  -54.5
+    193.2  12742  -56.3  -57.0
+    186.4  12969  -58.3  -59.4
+    179.6  13199  -60.6  -62.0
+    172.7  13444  -62.6  -64.3
+    165.3  13713  -64.9  -66.8
+    158.3  13974  -66.9  -68.9
+    151.0  14257  -69.4  -71.4
+    144.6  14514  -70.8  -72.8
+    138.5  14768  -73.7  -75.5
+    132.6  15022  -75.5  -77.3
+    126.9  15275  -77.8  -79.3
+    121.0  15545  -80.2  -81.3
+    115.2  15823  -82.7  -83.4
+    110.0  16079  -84.8  -85.1
+    105.3  16321  -84.4  -84.8
+    100.3  16602  -73.8  -75.6
+     95.8  16876  -70.9  -72.9
+     91.9  17122  -68.5  -70.6
+     87.3  17426  -69.8  -71.8
+     82.9  17735  -71.5  -73.5
+     78.5  18062  -70.2  -72.2
+     74.0  18413  -71.3  -73.3
+     70.1  18730  -71.7  -73.6
+     66.8  19018  -71.0  -73.1
+     63.5  19318  -72.2  -74.2
+     60.3  19618  -72.1  -74.1
+     57.7  19882  -69.6  -71.7
+     55.3  20142  -67.5  -69.6
+     52.7  20428  -67.4  -69.5
+     50.4  20702  -67.0  -69.2
+     48.1  20986  -63.9  -66.3
+     45.7  21303  -59.4  -62.0
+     43.2  21654  -57.2  -59.9
+     41.3  21952  -56.8  -59.9
+     39.3  22265  -55.9  -59.5
+     37.3  22586  -57.0  -60.9
+     35.5  22910  -57.8  -62.1
+     33.7  23238  -55.6  -60.6
+     32.0  23562  -56.1  -61.3
+     30.4  23893  -54.4  -60.4
+     29.0  24212  -55.0  -61.3
+     27.5  24535  -55.4  -61.9
+     26.2  24849  -55.2  -62.0
+     24.9  25169  -54.3  -61.6
+     23.7  25491  -53.8  -61.6
+     22.5  25831  -52.6  -61.0
+     21.3  26174  -52.1  -61.0
+     20.3  26508  -53.9  -62.8
+     19.3  26843  -53.0  -62.6
+     18.3  27191  -50.3  -60.8
+     17.4  27513  -52.2  -62.2
+     15.7  28166  -50.0  -61.9`;
 
 function val(x, k) {
   const v = x[k];
@@ -156,9 +247,14 @@ function runRecord() {
   const p = predict(x);
   STATE = x;
   const crossed = hit.row.y === 1;
-  setGauge(p, `${hit.exact ? "" : "nearest launch " + hit.row.t.slice(0, 16).replace("T", " ") + "Z; "}` +
-    (p >= MODEL.threshold ? "above" : "below") + ` the alert threshold, and the rain ${crossed ? "did" : "did not"} cross it`);
+  const stamp = hit.row.t.slice(0, 16).replace("T", " ") + "Z";
+  setGauge(p, (p >= MODEL.threshold ? "Above" : "Below") +
+    ` the alert threshold. The rain ${crossed ? "did" : "did not"} cross it.`);
+  document.getElementById("scored").textContent =
+    "Scored: " + stamp + (hit.exact ? " (measured launch)" : " (nearest launch to that date)");
   renderDrivers(x);
+  const card = document.querySelector(".result-card");
+  if (card && window.innerWidth < 900) card.scrollIntoView({ behavior: "smooth", block: "start" });
   out.innerHTML = `<div class="verdict ${crossed ? "yes" : "no"}">
       <strong>What actually happened:</strong> ${crossed ? "yes" : "no"} - the largest 6-hour total in the
       24 hours after this launch was <strong>${hit.row.r} mm</strong>, against a threshold of 20 mm.
@@ -321,7 +417,11 @@ async function boot() {
 
   const dates = RECORD.rows.map(r => r.t.slice(0, 10));
   const uniq = dates.filter((v, i, a) => a.indexOf(v) === i);
-  document.getElementById("rec-date").value = uniq[uniq.length - 1];
+  // open on a launch where the model and the weather agree, so the first view is a real answer
+  const withEvent = RECORD.rows.filter(r => r.y === 1);
+  const opening = withEvent.length ? withEvent[withEvent.length - 1] : RECORD.rows[RECORD.rows.length - 1];
+  document.getElementById("rec-date").value = opening.t.slice(0, 10);
+  document.getElementById("rec-hour").value = String(parseInt(opening.t.slice(11, 13), 10));
   document.getElementById("rec-date").max = uniq[uniq.length - 1];
   const today = new Date().toISOString().slice(0, 10);
   document.getElementById("fc-date").value = today;
