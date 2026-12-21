@@ -69,3 +69,12 @@ figcaption { font-size: 12px; color: var(--muted); margin-top: 4px; }
 .importance { margin-top: 18px; }
 footer { max-width: 1080px; margin: 0 auto 40px; padding: 0 20px; color: var(--muted); font-size: 12.5px; }
 footer a { color: var(--accent); }
+.inline { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+.inline input, .inline select { font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; color: var(--ink); }
+.count { color: var(--muted); font-size: 12px; }
+.verdict { margin-top: 14px; padding: 12px 14px; border-radius: 8px; font-size: 13.5px; line-height: 1.5; background: #f1f5f9; border-left: 3px solid var(--muted); }
+.verdict.yes { background: #fff4ec; border-left-color: var(--warm); }
+.verdict.no { background: #eef7f5; border-left-color: var(--cool); }
+.verdict.forecast { background: #f3f0fb; border-left-color: #6d4bd1; }
+.msg.warn { color: var(--warm); }
+button.link { background: none; border: none; color: var(--accent); padding: 0; font: inherit; text-decoration: underline; }

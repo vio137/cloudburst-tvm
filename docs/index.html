@@ -14,30 +14,54 @@
 
 <main>
   <section class="card input-card">
-    <h2>1. The sounding</h2>
+    <h2>1. Pick a case</h2>
     <div class="tabs">
-      <button class="tab active" data-tab="paste">Paste a sounding</button>
-      <button class="tab" data-tab="manual">Enter indices by hand</button>
+      <button class="tab active" data-tab="record">A date in the record</button>
+      <button class="tab" data-tab="forecast">A future date</button>
+      <button class="tab" data-tab="paste">Paste a sounding</button>
     </div>
 
-    <div id="pane-paste" class="pane">
+    <div id="pane-record" class="pane">
+      <p class="hint">Every launch in the record, with the model's answer next to what actually happened. <span id="record-count" class="count"></span></p>
+      <div class="row">
+        <label class="inline">Date <input type="date" id="rec-date"></label>
+        <label class="inline">Launch <select id="rec-hour">
+          <option value="0">00Z</option>
+          <option value="12">12Z</option>
+          <option value="23">23Z</option>
+          <option value="11">11Z</option>
+        </select></label>
+      </div>
+      <div id="rec-out"></div>
+    </div>
+
+    <div id="pane-forecast" class="pane hidden">
+      <p class="hint">No radiosonde exists for a future date, so this builds a profile from the Open-Meteo forecast for the station point and scores that. It is labelled as forecast-based wherever the number appears. The forecast reaches about 16 days ahead.</p>
+      <div class="row">
+        <label class="inline">Date <input type="date" id="fc-date"></label>
+        <label class="inline">Hour <select id="fc-hour">
+          <option value="0">00Z</option>
+          <option value="6">06Z</option>
+          <option value="12">12Z</option>
+          <option value="18">18Z</option>
+        </select></label>
+        <button id="fc-go" class="primary">Score this date</button>
+      </div>
+      <div id="fc-out"></div>
+    </div>
+
+    <div id="pane-paste" class="pane hidden">
       <p class="hint">Paste the profile block from a University of Wyoming sounding page, or any lines of <code>pressure height temp dewpoint</code>. Missing columns are fine; pressure and temperature are required.</p>
-      <textarea id="sounding" spellcheck="false" rows="12" placeholder=" 1005.0     64   25.0   22.9
-  925.0    778   21.4   15.4
-  850.0   1508   16.8    5.8
-  700.0   3160   12.8  -22.2
-  500.0   5900   -3.1  -37.1"></textarea>
+      <textarea id="sounding" spellcheck="false" rows="10" placeholder=" 1005.0     64   25.0   22.9&#10;  925.0    778   21.4   15.4&#10;  850.0   1508   16.8    5.8"></textarea>
       <div class="row">
         <button id="btn-example" class="primary">Load a real sounding</button>
         <button id="btn-parse">Read this sounding</button>
       </div>
       <p id="parse-msg" class="msg"></p>
-    </div>
-
-    <div id="pane-manual" class="pane hidden">
-      <p class="hint">Values you do not set are held at the median of the training data, which is what a "typical" sounding looks like.</p>
-      <div id="manual-fields" class="fields"></div>
-      <button id="btn-reset-median" class="ghost">Reset to medians</button>
+      <details class="about"><summary>Or set the indices by hand</summary>
+        <div id="manual-fields" class="fields"></div>
+        <button id="btn-reset-median" class="ghost">Reset to medians</button>
+      </details>
     </div>
   </section>
 
@@ -45,7 +69,7 @@
     <h2>2. The prediction</h2>
     <div class="gauge-wrap">
       <div class="prob" id="prob">--</div>
-      <div class="prob-label" id="prob-label">no sounding loaded</div>
+      <div class="prob-label" id="prob-label">pick a date, or paste a sounding</div>
       <div class="gauge"><div class="gauge-fill" id="gauge-fill"></div><div class="gauge-thr" id="gauge-thr"></div></div>
       <div class="gauge-scale"><span>0%</span><span>50%</span><span>100%</span></div>
     </div>
@@ -62,7 +86,7 @@
   <h2>3. How well it actually works</h2>
   <div id="metrics" class="metrics"></div>
   <div class="figs">
-    <figure><img id="fig-roc" alt="ROC curve on the held-out period"><figcaption>ROC on the held-out years</figcaption></figure>
+    <figure><img id="fig-roc" alt="ROC curve on the held-out period"><figcaption>ROC, pooled out-of-sample</figcaption></figure>
     <figure><img id="fig-pr" alt="Precision-recall curve on the held-out period"><figcaption>Precision-recall, the honest view for a rare event</figcaption></figure>
     <figure><img id="fig-cal" alt="Calibration plot"><figcaption>Calibration: predicted vs observed</figcaption></figure>
   </div>
@@ -70,7 +94,7 @@
 </section>
 
 <footer>
-  <p>Built from University of Wyoming upper-air soundings for station 43371 and Open-Meteo (ERA5) rainfall. Everything runs in this page; there is no server. Source, method and limitations: <a id="repo-link" href="#">the repository</a>.</p>
+  <p>Built from University of Wyoming upper-air soundings for station 43371 and Open-Meteo (ERA5) rainfall. Everything runs in this page; the only network call is the forecast lookup. Source, method and limitations: <a id="repo-link" href="#">the repository</a>.</p>
 </footer>
 
 <script src="thermo.js"></script>

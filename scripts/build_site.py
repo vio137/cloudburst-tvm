@@ -1,53 +1,60 @@
-"""Assemble the static site: copy the exported model and figures, embed a worked example.
+"""Assemble the static site: model, figures, worked example, and the record payload.
 
 Run after train.py:  python3 scripts/build_site.py
-Writes: site/model.json, site/figs/*.png, and the EXAMPLE constant inside site/app.js
+Writes: docs/model.json, docs/figs/*.png, docs/record.json, and the EXAMPLE constant in docs/app.js
+
+docs/record.json holds one row per sounding that the date picker can answer for: the launch
+time, the observed outcome, and the feature vector the model reads (in model.feature order,
+so the file stays small).
 """
 import json
 import os
 import re
 import shutil
 
+import pandas as pd
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SITE = os.path.join(ROOT, "site")
-
-
-def pick_example():
-    """A real sounding that the label marks as an event, so the demo is not a null case."""
-    import pandas as pd
-    df = pd.read_csv(os.path.join(ROOT, "data", "features.csv"), parse_dates=["time"])
-    pos = df[df.label == 1].sort_values("max6h_rain", ascending=False)
-    if pos.empty:
-        pos = df.sort_values("max6h_rain", ascending=False)
-    row = pos.iloc[0]
-    stamp = row["time"].strftime("%Y%m%d%H")
-    path = os.path.join(ROOT, "data", "raw", "uwyo_cache", stamp + ".txt")
-    lines = ["# " + row["time"].strftime("%Y-%m-%d %HZ") + " launch, Thiruvananthapuram (43371)",
-             "# pressure(hPa) height(m) temp(C) dewpoint(C)"]
-    for line in open(path).read().strip().split("\n")[2:]:
-        f = line.split()
-        if len(f) >= 4:
-            lines.append(f"  {float(f[0]):7.1f} {float(f[1]):6.0f} {float(f[2]):6.1f} {float(f[3]):6.1f}")
-    return "\n".join(lines), row
+SITE = os.path.join(ROOT, "docs")
 
 
 def main():
     shutil.copy(os.path.join(ROOT, "models", "model.json"), os.path.join(SITE, "model.json"))
-    figs_src = os.path.join(ROOT, "docs", "figs")
-    figs_dst = os.path.join(SITE, "figs")
-    os.makedirs(figs_dst, exist_ok=True)
-    for f in os.listdir(figs_src):
-        if f.endswith(".png"):
-            shutil.copy(os.path.join(figs_src, f), os.path.join(figs_dst, f))
+    model = json.load(open(os.path.join(SITE, "model.json")))
+    features = model["features"]
 
-    example, row = pick_example()
-    app_path = os.path.join(SITE, "app.js")
-    app = open(app_path).read()
-    app = re.sub(r'const EXAMPLE = `[^`]*`;',
-                 "const EXAMPLE = `" + example.replace("`", "") + "`;", app, flags=re.S)
-    open(app_path, "w").write(app)
-    print(f"example: {row['time']}  label={row['label']}  max 6h rain={row['max6h_rain']:.1f} mm")
-    print(f"copied model.json and {len(os.listdir(figs_dst))} figures into site/")
+    figs_src = os.path.join(ROOT, "docs", "figs")
+    os.makedirs(os.path.join(SITE, "figs"), exist_ok=True)
+    for f in os.listdir(figs_src):
+        src = os.path.join(figs_src, f)
+        dst = os.path.join(SITE, "figs", f)
+        if f.endswith(".png") and os.path.abspath(src) != os.path.abspath(dst):
+            shutil.copy(src, dst)
+
+    df = pd.read_csv(os.path.join(ROOT, "data", "features.csv"), parse_dates=["time"])
+    df = df.dropna(subset=["cape_sb", "lifted_index", "k_index", "precipitable_water"])
+    med = model["feature_medians"]
+    rows = []
+    for _, r in df.sort_values("time").iterrows():
+        vec = []
+        for f in features:
+            v = r.get(f)
+            vec.append(None if pd.isna(v) else round(float(v), 3))
+        rows.append({"t": r["time"].strftime("%Y-%m-%dT%H:%MZ"), "y": int(r["label"]),
+                     "r": round(float(r["max6h_rain"]), 1), "f": vec})
+    payload = {"features": features, "rows": rows}
+    out = os.path.join(SITE, "record.json")
+    json.dump(payload, open(out, "w"), separators=(",", ":"))
+    print(f"docs/record.json: {len(rows)} rows, {os.path.getsize(out)/1024:.0f} kB")
+
+    # worked example: a real event the model flags, from data/example_sounding.txt
+    ex_path = os.path.join(ROOT, "data", "example_sounding.txt")
+    if os.path.exists(ex_path):
+        ex = open(ex_path).read().strip()
+        app = open(os.path.join(SITE, "app.js")).read()
+        app = re.sub(r"const EXAMPLE = `[^`]*`;", "const EXAMPLE = `" + ex + "`;", app, flags=re.S)
+        open(os.path.join(SITE, "app.js"), "w").write(app)
+        print("worked example:", ex.split("\n")[0])
 
 
 if __name__ == "__main__":
