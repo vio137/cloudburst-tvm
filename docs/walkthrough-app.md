@@ -219,6 +219,15 @@ flags 2 of 545 launches, catching 1 of 8 events with 1 false alarm. That is a co
 operating point and it is unstable at this sample size, which is why the app shows the line with
 its counts rather than the probability alone.
 
+**Where the number comes from, in one place.** `boot()` sets `MODEL.threshold` from
+`calibration.after.threshold` through `calibratedThreshold()`, and the marker, the caption and the
+record verdict all read that one value. The first version of this page read
+`MODEL.calibration.threshold`, which `model.json` does not carry, so the marker stayed on the raw
+10.9% while this panel printed 7.1% and the verdict compared against 10.9%. A launch scoring 8.4%
+read "below the evaluation threshold" with no false-alarm note. If the calibrated threshold is ever
+missing, the page now hides the marker and says so in the caption and here, rather than falling back
+to the raw number.
+
 ---
 
 ## Step 7b - Say what the number is, before anyone has to expand anything
