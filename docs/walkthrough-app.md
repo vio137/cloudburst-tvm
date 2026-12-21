@@ -165,7 +165,9 @@ Wind speed arrives in km/h and is converted to m/s, relative humidity is convert
 inside `thermo.js`, and levels the forecast does not return are left out rather than zero-filled.
 The endpoint sends `access-control-allow-origin: *`, so a static page can call it directly.
 
-![Forecast mode](shots/11-app-forecast.png)
+The forecast mode is described here rather than pictured: the capture in this document was taken
+of record mode and the metrics panel, and a screenshot of the forecast view would show a
+different day's forecast, which is not a stable thing to publish.
 
 **Why forecast mode is labelled separately, everywhere.** A forecast profile is not a
 measurement, and the difference is not cosmetic: the model was trained on reanalysis profiles,
@@ -194,6 +196,8 @@ does not need.
 ---
 
 ## Step 7 - Why the alert line sits where it sits
+
+![Metrics panel](shots/12-app-metrics.png)
 
 **What.** The gauge marks one threshold, and every mode is compared against it. It is the
 calibrated line, 7.1%, not the raw model threshold of 10.9%.

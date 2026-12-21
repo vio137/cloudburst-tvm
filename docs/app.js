@@ -390,12 +390,13 @@ function renderMetrics() {
     ["ROC AUC", m.roc_auc == null ? "n/a" : m.roc_auc.toFixed(3) + (m.roc_auc_ci95 ? " (95% CI " + m.roc_auc_ci95[0].toFixed(2) + "-" + m.roc_auc_ci95[1].toFixed(2) + ")" : "")],
     ["Average precision", m.average_precision == null ? "n/a" : m.average_precision.toFixed(3)],
     ["Brier score", m.brier.toFixed(4) + " (lower is better)"],
-    ["At the " + (m.threshold * 100).toFixed(1) + "% alert threshold", "precision " + (m.precision * 100).toFixed(0) + "%, recall " + (m.recall * 100).toFixed(0) + "%"],
-    ["Confusion matrix", m.confusion.tp + " hits, " + m.confusion.fp + " false alarms, " + m.confusion.fn + " misses, " + m.confusion.tn + " correct negatives"]
+    ["At the " + (m.threshold * 100).toFixed(1) + "% threshold, on profiles", "precision " + (m.precision * 100).toFixed(0) + "%, recall " + (m.recall * 100).toFixed(0) + "%"],
+    ["Confusion matrix, on profiles", m.confusion.tp + " hits, " + m.confusion.fp + " false alarms, " + m.confusion.fn + " misses, " + m.confusion.tn + " correct negatives"]
   ];
+  const head = rows.length;
   const c = MODEL.calibration;
   if (c && c.after) {
-    rows.push(
+    const cal_rows = [
       ["Calibration", "Platt scaling on the model logit, fitted on the " + c.fit_on.n +
         " real balloons up to 2021 (" + c.fit_on.positives + " events)"],
       ["Checked on real balloons", c.evaluated_on.n + " launches from 2022 onward, " +
@@ -408,7 +409,8 @@ function renderMetrics() {
         "precision " + (c.after.precision * 100).toFixed(0) + "%, recall " + (c.after.recall * 100).toFixed(0) +
         "% (" + c.after.confusion.tp + " hits, " + c.after.confusion.fp + " false alarms, " +
         c.after.confusion.fn + " misses)"]
-    );
+    ];
+    rows.unshift(...cal_rows);
   }
   document.getElementById("metrics").innerHTML = rows.map(r => `<div class="mrow"><div class="mk">${r[0]}</div><div class="mv">${r[1]}</div></div>`).join("");
   const imp = (MODEL.importance || []).slice(0, 10);
