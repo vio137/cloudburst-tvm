@@ -431,7 +431,11 @@ function renderMetrics() {
     soundings were followed by the event - it is a rate, not a forecast of what will happen.</p>
     <p>One sounding describes one column of air at one moment. Storms that miss the column but flood
     the city score low; humid unstable columns that never rain score high.</p>
-    <p>Trained on ${MODEL.train_range}, ${MODEL.n_train_rows} soundings. It knows nothing outside that
+    <p><strong>The record ends on 17 March 2026.</strong> The NCEP R1 files this model reads stop
+    there - the 2026 file has not grown since March - while the rainfall data behind the label runs
+    to December 2026. So the nine months after March 2026 are missing from the record, not predicted
+    by it, and a date picked after that returns nothing.</p>
+    <p>Trained on ${MODEL.train_range}, ${MODEL.n_train_rows} reanalysis profiles. It knows nothing outside that
     range and nothing the soundings do not measure.</p>
     <p>Not for warnings, evacuation, or any decision where being wrong costs someone something.</p>`;
 }

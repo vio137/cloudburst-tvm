@@ -73,8 +73,34 @@ Full detail in [docs/data-sources.md](docs/data-sources.md). The short version:
 
 | | Source | Coverage | Main limitation |
 |---|---|---|---|
-| Soundings | University of Wyoming upper-air archive, station 43371 | {{N_ROWS}} usable profiles, {{DATE_MIN}} to {{DATE_MAX}} | Uneven year to year; the archive is thin in 2017, 2021, 2024 and 2025 |
-| Rainfall | Open-Meteo historical archive (ERA5), 8.4833 N 76.95 E | Hourly, 2016-01-01 to 2026-12-20, no gaps | A ~9 km reanalysis grid cell, not a rain gauge, so it understates point extremes |
+| Training profiles | NCEP/NCAR R1 pressure levels, NOAA PSL, grid cell 7.5 N 77.5 E | {{N_PROFILE_ROWS}} profiles, {{PROFILE_FROM}} to {{PROFILE_TO}} | 2.5 deg grid, humidity on 8 pressure levels only, and the 2026 file stops in March |
+| Independent check | University of Wyoming upper-air archive, station 43371 | {{MEASURED_N}} usable launches, {{DATE_MIN}} to {{DATE_MAX}} | Uneven year to year; the archive is thin in 2017, 2021, 2024 and 2025 |
+| Rainfall label | Open-Meteo historical archive (ERA5), 8.4833 N 76.95 E | Hourly, 2016-01-01 to 2026-12-20, no gaps | A ~9 km reanalysis grid cell, not a rain gauge, so it understates point extremes |
+
+### Why the record ends on 17 March 2026
+
+The rainfall label runs to 20 December 2026. The profiles do not. The R1 files this model reads
+stop in March, and it is the source that stops, not the fetch:
+
+| Check | Result |
+|---|---|
+| `air.2026.nc` on PSL, live `.dds` | `time = 304` slots, 4 per day = 76 days, ending 17 March 2026 |
+| `air.2026.nc`, file last modified | 2026-03-19, and unchanged since |
+| `air.2025.nc`, the year before | `time = 1460`, a complete year, last modified 2026-01-27 |
+| `ncep.reanalysis2` (the companion R2 product), 2026 | `time = 236`, 59 days - shorter still |
+| `air.2027.nc` | does not exist |
+
+So R1 publishes a year's file after the year ends, and its current-year file is a partial stub
+that has not grown since March. There is no R1-family product that reaches the present, and
+splicing a different reanalysis onto the tail would put two different assimilation systems inside
+one feature series - a mismatch that would show up as a change in the features that is not a
+change in the weather. A gap is the honest choice here. ERA5 does reach the present and is the
+right product for it, but Copernicus requires a personal account, which is the user's decision,
+not this build's.
+
+The model, the record in the app and every metric below are therefore complete from January 2016
+to 17 March 2026, and the nine months after that are absent, not predicted. The app says so next
+to its metrics.
 
 Two things worth stating plainly, because they are easy to get wrong:
 
