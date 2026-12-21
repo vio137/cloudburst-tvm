@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thiruvananthapuram extreme-rain predictor</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Extreme-rain risk from a Thiruvananthapuram sounding</h1>
+  <p class="sub">A gradient-boosted model trained on eleven years of upper-air soundings (WMO 43371) and reanalysis rainfall. It estimates the chance of an extreme-rain event in the 24 hours after a balloon launch.</p>
+</header>
+
+<main>
+  <section class="card input-card">
+    <h2>1. The sounding</h2>
+    <div class="tabs">
+      <button class="tab active" data-tab="paste">Paste a sounding</button>
+      <button class="tab" data-tab="manual">Enter indices by hand</button>
+    </div>
+
+    <div id="pane-paste" class="pane">
+      <p class="hint">Paste the profile block from a University of Wyoming sounding page, or any lines of <code>pressure height temp dewpoint</code>. Missing columns are fine; pressure and temperature are required.</p>
+      <textarea id="sounding" spellcheck="false" rows="12" placeholder=" 1005.0     64   25.0   22.9
+  925.0    778   21.4   15.4
+  850.0   1508   16.8    5.8
+  700.0   3160   12.8  -22.2
+  500.0   5900   -3.1  -37.1"></textarea>
+      <div class="row">
+        <button id="btn-example" class="primary">Load a real sounding</button>
+        <button id="btn-parse">Read this sounding</button>
+      </div>
+      <p id="parse-msg" class="msg"></p>
+    </div>
+
+    <div id="pane-manual" class="pane hidden">
+      <p class="hint">Values you do not set are held at the median of the training data, which is what a "typical" sounding looks like.</p>
+      <div id="manual-fields" class="fields"></div>
+      <button id="btn-reset-median" class="ghost">Reset to medians</button>
+    </div>
+  </section>
+
+  <section class="card result-card">
+    <h2>2. The prediction</h2>
+    <div class="gauge-wrap">
+      <div class="prob" id="prob">--</div>
+      <div class="prob-label" id="prob-label">no sounding loaded</div>
+      <div class="gauge"><div class="gauge-fill" id="gauge-fill"></div><div class="gauge-thr" id="gauge-thr"></div></div>
+      <div class="gauge-scale"><span>0%</span><span>50%</span><span>100%</span></div>
+    </div>
+    <h3>What moved the number</h3>
+    <div id="drivers" class="drivers"><p class="hint">Each bar shows how far one input moved the probability away from what the same sounding would score with that input at its typical value.</p></div>
+    <details class="about">
+      <summary>What this number does and does not mean</summary>
+      <div id="meaning"></div>
+    </details>
+  </section>
+</main>
+
+<section class="card wide">
+  <h2>3. How well it actually works</h2>
+  <div id="metrics" class="metrics"></div>
+  <div class="figs">
+    <figure><img id="fig-roc" alt="ROC curve on the held-out period"><figcaption>ROC on the held-out years</figcaption></figure>
+    <figure><img id="fig-pr" alt="Precision-recall curve on the held-out period"><figcaption>Precision-recall, the honest view for a rare event</figcaption></figure>
+    <figure><img id="fig-cal" alt="Calibration plot"><figcaption>Calibration: predicted vs observed</figcaption></figure>
+  </div>
+  <div id="importance" class="importance"></div>
+</section>
+
+<footer>
+  <p>Built from NOAA IGRA2 and University of Wyoming soundings for station 43371 and Open-Meteo (ERA5) rainfall. Everything runs in this page; there is no server. Source, method and limitations: <a id="repo-link" href="#">the repository</a>.</p>
+</footer>
+
+<script src="thermo.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

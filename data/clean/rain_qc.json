@@ -1,0 +1,13 @@
+{
+  "hours": 96168,
+  "expected_hours": 96168,
+  "missing_hours": 0,
+  "nulls": 0,
+  "negative_values": 0,
+  "max_hourly_mm": 27.8,
+  "mean_hourly_mm": 0.25455141003244325,
+  "annual_mean_mm": 2231.9546742386424,
+  "duplicate_timestamps": 0,
+  "from": "2016-01-01 00:00:00+00:00",
+  "to": "2026-12-20 23:00:00+00:00"
+}

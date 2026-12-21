@@ -1,0 +1,313 @@
+# Cloudburst-proxy prediction for Thiruvananthapuram
+
+Can a radiosonde tell you that the next 24 hours will bring extreme rain to
+Thiruvananthapuram? This repository builds the answer end to end: it pulls eleven years of
+upper-air soundings for WMO station **43371**, derives the standard convective indices from
+each profile, labels every sounding against observed rainfall, trains a classifier, and ships
+it as a single-page web app that runs the model in the browser with no server.
+
+**Live app:** https://vio137.github.io/cloudburst-tvm/
+**Research date:** 21 December 2026. Every approval claim, price and data range below is as of that date.
+
+---
+
+## The question, stated so it cannot be misread
+
+The model predicts **extreme rain in the 24 hours after a sounding**, not a literal
+cloudburst. That distinction is not pedantry; it is the whole reason the target is defined
+the way it is (see [The label](#the-label)).
+
+A cloudburst, as the India Meteorological Department defines it, is 100 mm of rain in one
+hour. The rainfall dataset used here cannot resolve that: its largest one-hour total across
+eleven years is 27.8 mm. A label built on the IMD definition would produce zero positive
+cases, and a classifier trained on zero positives is not a classifier. So the target is a
+stated proxy - **20 mm or more in any six-hour window within 24 hours of the launch** - and
+every number in this repository should be read against that definition, not against the
+word "cloudburst".
+
+---
+
+## Headline results
+
+{{HEADLINE}}
+
+Read those honestly: {{HONEST_READING}}
+
+---
+
+## The data, and what is wrong with each source
+
+Full detail in [docs/data-sources.md](docs/data-sources.md). The short version:
+
+| | Source | Coverage | Main limitation |
+|---|---|---|---|
+| Soundings | University of Wyoming upper-air archive, station 43371 | {{N_ROWS}} usable profiles, {{DATE_MIN}} to {{DATE_MAX}} | Uneven year to year; the archive is thin in 2017, 2021, 2024 and 2025 |
+| Rainfall | Open-Meteo historical archive (ERA5), 8.4833 N 76.95 E | Hourly, 2016-01-01 to 2026-12-20, no gaps | A ~9 km reanalysis grid cell, not a rain gauge, so it understates point extremes |
+
+Two things worth stating plainly, because they are easy to get wrong:
+
+**The station number in the original request was wrong.** 72672 is Riverton, Wyoming. The
+correct WMO number for Thiruvananthapuram is 43371. No data from 72672 appears anywhere in
+this repository: the fetcher writes `station=43371` into every cached record and
+`scripts/clean_soundings.py` refuses to read a record that does not carry it.
+
+**NOAA's IGRA2 archive cannot be used as a gap-filler here.** It carries the station back to
+1928 and has better coverage in the thin years, but for 43371 its records have no humidity:
+674,212 levels parsed across 2016-2026, zero with a dewpoint. Verified by hand against UWyo
+for the same launch - temperatures agree exactly, dewpoint is `-9999` throughout. Without
+humidity there is no CAPE, no precipitable water and no K index, so IGRA2 rows cannot carry
+the features the model reads.
+
+---
+
+## The label
+
+**An event is 20 mm or more of rain in any 6-hour window that starts between the sounding
+time and 18 hours after it**, so the event completes within 24 hours of launch.
+
+Why 20 mm:
+
+| Threshold | Positive soundings | Base rate |
+|---|---|---|
+{{THRESHOLD_TABLE}}
+
+The threshold sits at the point where there are still enough positive cases to measure
+something. At 35 mm there are 11 positives in the whole record, which cannot support a
+time-based evaluation; at the 99th percentile (16.3 mm) the event is no longer extreme in any
+useful sense. 20 mm is roughly the top 2% of soundings and equals 80 mm/day if sustained,
+which is above IMD's own "heavy rain" daily class.
+
+IMD and the press do not share one definition of a cloudburst, and neither matches this one.
+This is a proxy, calibrated to what the data can resolve.
+
+---
+
+## The features
+
+Every index is computed from the profile by `scripts/thermo.py`, with the formula named in the
+code and in the table below. Nothing is taken from a pre-computed product.
+
+| Feature | What it is | Formula / definition |
+|---|---|---|
+| `cape_sb` | surface-based CAPE | `Rd * integral (Tv_parcel - Tv_env) d(ln p)` over positive layers, J/kg |
+| `cin_sb` | surface-based CIN | same integral over negative layers below the LFC, J/kg |
+| `cape_ml` | mixed-layer CAPE | parcel from the pressure-weighted mean T and Td of the lowest 100 hPa |
+| `cape_mu`, `cin_mu` | most-unstable CAPE/CIN | max over parcels launched in the lowest 300 hPa |
+| `lifted_index` | lifted index | `T500_env - T500_parcel`, K |
+| `k_index` | K index | `(T850 - T500) + Td850 - (T700 - Td700)` |
+| `total_totals` | total totals | `T850 + Td850 - 2*T500` |
+| `sweat` | SWEAT index | `12*Td850 + 20*(TT-49) + 2*f850 + f500 + 125*(sin(dir500-dir850)+0.2)`, with the standard clamps |
+| `showalter` | Showalter index | 850 hPa parcel lifted to 500 hPa, `T500 - T500_parcel` |
+| `precipitable_water` | precipitable water | `sum(q * dp / g)`, mm |
+| `lapse_850_500`, `lapse_700_500`, `lapse_sfc_700` | lapse rates | `dT/dz` over the layer, K/km |
+| `shear_0_6km`, `shear_0_3km` | bulk wind shear | vector difference between the surface and the height, m/s |
+| `freezing_level` | 0 C height | linear interpolation between the bracketing levels, m |
+| `t500`, `t850`, `td850`, `t700` | level temperature and dewpoint | interpolated in log p, C |
+| `dd_700`, `dd_850` | dewpoint depression | `T - Td`, K |
+| `rh_sfc`, `mixr_sfc` | surface humidity | Bolton (1980) saturation vapour pressure |
+| `wind850`, `wind500`, `dir850`, `dir500` | winds | interpolated in log p |
+| `month_sin`, `month_cos`, `is_00z` | season and launch time | sine/cosine of month; 00Z indicator |
+
+Supporting thermodynamics: saturation vapour pressure from Bolton (1980) eq. 10, LCL
+temperature from Bolton eq. 15, the pseudoadiabatic lapse rate integrated in log pressure with
+120 steps, and CAPE integrated in log pressure with a virtual-temperature correction and a
+parcel mixing ratio that is fixed below the LCL and saturated above it.
+
+**The indices are validated against the archive's own numbers.** On the 2018-08-15 12Z
+sounding, UWyo publishes K index 37.5 and total totals 41.2; this code computes 37.5 and 41.2.
+Showalter is 0.3 against 0.16, SWEAT 246.2 against 252.9. CAPE is the one that differs
+materially: UWyo's most-unstable CAPE is 121 J/kg and this code gets 579 J/kg on the same
+profile, because in a near-neutral tropical profile a parcel that is one degree warmer at
+500 hPa produces several times the CAPE. The same implementation is used for every sounding,
+so the feature is internally consistent, but its absolute scale should not be compared with
+another implementation's.
+
+---
+
+## Cleaning, and what was removed
+
+`scripts/clean_soundings.py` is a separate stage. It is the only place cleaning happens;
+nothing is edited by hand, and every exclusion is counted in `data/clean/drop_ledger.json`.
+
+Rules applied, in order:
+
+1. A record whose header does not carry `station=43371` is dropped and the file deleted so it
+   is re-fetched.
+2. Individual impossible levels are removed: non-positive pressure, temperature outside
+   -95 to +55 C. A level whose dewpoint exceeds its temperature by more than 1 C keeps the
+   temperature and drops the humidity rather than the level.
+3. Duplicate pressures within a profile keep the first after sorting by descending pressure.
+4. Fewer than 8 levels, or fewer than 6 levels with a temperature: dropped.
+5. Surface pressure outside 900-1025 hPa: dropped.
+6. Missing surface temperature or dewpoint: dropped.
+7. A profile that does not reach 400 hPa: dropped as too shallow to compute a lifted index.
+8. Launch hours other than 00, 11, 12 and 23 UTC: dropped as off-schedule.
+9. Two records for the same timestamp: the one with more temperature levels is kept.
+
+What that removed:
+
+{{DROP_TABLE}}
+
+Coverage by year, and by launch hour:
+
+{{COVERAGE_TABLE}}
+
+{{COVERAGE_NOTE}}
+
+---
+
+## The model
+
+Two models are compared, both on the same features:
+
+- **L2 logistic regression** on standardised features (`C=0.3`) - the interpretable baseline.
+- **Gradient boosted trees** (`n_estimators=250`, `learning_rate=0.03`, `max_depth=2`,
+  `subsample=0.8`, `min_samples_leaf=12`, `random_state=7`) - the stronger learner.
+
+**The evaluation is forward-chaining, not a single split.** With only {{N_POS}} positive cases
+in eleven years, a single train/test cut put six positives in the test block, which is too few
+to estimate anything. Instead the model is trained on everything up to a year and asked to
+predict the next block, walking forward:
+
+| Fold | Trained through | Tested on | Test rows | Test positives |
+|---|---|---|---|---|
+{{FOLD_TABLE}}
+
+Predictions from the four folds are pooled, and every headline number is computed on that
+pooled set. The threshold is chosen there too, by maximising F1.
+
+### Results
+
+{{METRICS_TABLE}}
+
+The confusion matrix at the chosen operating point:
+
+{{CONFUSION}}
+
+Curves, computed on the pooled out-of-sample predictions:
+
+![ROC](docs/figs/roc_{{CHOSEN}}.png)
+![Precision-recall](docs/figs/pr_{{CHOSEN}}.png)
+![Calibration](docs/figs/cal_{{CHOSEN}}.png)
+
+**The logistic regression wins, and that is reported rather than buried.** On {{N_TEST}}
+pooled out-of-sample soundings it reaches ROC AUC {{AUC}} against {{GB_AUC}} for the boosted
+trees, and average precision {{AP}} against {{GB_AP}}. With {{N_POS_TEST}} positives the
+confidence interval on the AUC is wide ({{AUC_CI}}), so the honest reading is: better than
+chance, probably usefully so, not established.
+
+**Single-split sensitivity check.** Train on everything before 2022, test on 2022 onward:
+{{SINGLE_SPLIT}}
+
+### What the model leans on
+
+{{IMPORTANCE}}
+
+---
+
+## What is weak about this model
+
+This is the section a reader should trust least readily and read first.
+
+1. **The label is a proxy.** 20 mm in six hours is not a cloudburst. A model that predicts it
+   well would still not predict a cloudburst.
+2. **The rainfall is a reanalysis grid cell.** ERA5 smooths convective cells, so the training
+   labels are a smoothed version of reality. Real point rainfall is burstier than what the
+   model was taught.
+3. **{{N_POS}} positives is a small number.** The confidence intervals say so. Any claim about
+   a single threshold's precision or recall is fragile.
+4. **Coverage is uneven.** {{COVERAGE_NOTE_SHORT}}
+5. **One point, one moment.** A sounding describes one column of air. Sea-breeze convergence
+   lines, orographic lifting over the Western Ghats, and systems tens of kilometres away are
+   invisible to it. Storms that miss the column flood the city and score low.
+6. **Launch hours are not uniform.** 00Z dominates. The model sees far more midnight soundings
+   than noon ones, and the `is_00z` feature absorbs some of that rather than solving it.
+7. **CAPE differs from the archive's own value** by up to a factor of a few in near-neutral
+   profiles, as described above.
+8. **No operational use.** Not for warnings, not for evacuation, not for anything where being
+   wrong costs someone something.
+
+---
+
+## Reproducing it from scratch
+
+Requirements: Python 3.10, `numpy`, `pandas`, `scikit-learn`, `matplotlib`. Versions used to
+produce the numbers in this README are pinned in `requirements.txt`. Everything is seeded
+(`random_state=7` in the model, a fixed hash order in the fetcher), so a rerun lands on the
+same numbers.
+
+```bash
+git clone https://github.com/vio137/cloudburst-tvm
+cd cloudburst-tvm
+python3 -m pip install -r requirements.txt
+
+# 1. List every available sounding for the station (11 requests, ~1 min)
+python3 scripts/fetch_uwyo.py inventory
+
+# 2. Download the soundings. Resumable: already-cached records are never re-requested.
+#    Polite mode: one request at a time, 1.5 s apart, exponential backoff on 429/503.
+#    Takes 45-90 minutes for the full archive because the server rate-limits.
+python3 scripts/fetch_uwyo.py polite
+
+# 3. Clean, with a drop ledger
+python3 scripts/clean_soundings.py      # -> data/clean/profiles.jsonl, drop_ledger.json
+
+# 4. Build features and the label
+python3 scripts/build_features.py       # -> data/features.csv
+
+# 5. Train, evaluate, export
+python3 scripts/train.py                # -> models/model.json, models/metrics.json, docs/figs/
+```
+
+What each step should produce:
+
+| Step | Output | Expected |
+|---|---|---|
+| `inventory` | `data/raw/sounding_list.txt` | 3,212 lines |
+| `polite` | `data/raw/uwyo_cache/*.txt` | one file per sounding; a partial run is a random sample |
+| `clean_soundings.py` | `data/clean/profiles.jsonl` | {{N_CLEAN}} profiles kept from {{N_FILES}} files |
+| `build_features.py` | `data/features.csv` | {{N_ROWS}} rows, {{N_POS}} positives, base rate {{BASE_RATE}} |
+| `train.py` | `models/model.json` | pooled AUC in the {{AUC_RANGE}} range |
+
+`data/features.csv` is committed, so the training table can be inspected without running
+anything. The raw UWyo cache is not committed - it is a few thousand small files and step 2
+rebuilds it - and neither is the 92 MB IGRA2 archive used for the comparison in
+[docs/data-sources.md](docs/data-sources.md).
+
+### The app
+
+```bash
+cd docs && python3 -m http.server 8000   # then open http://localhost:8000
+```
+
+The app has no build step and no dependencies. `docs/model.json` is the exported model;
+`docs/thermo.js` is a direct port of `scripts/thermo.py` and computes the indices from a
+pasted sounding in the browser. The two implementations are checked against each other: on
+five real soundings every index agreed to 0.000 absolute difference.
+
+---
+
+## Repository layout
+
+```
+scripts/    fetch_uwyo.py, igra.py, clean_soundings.py, build_features.py, thermo.py,
+            train.py, render_docs.py, build_site.py, check_thermo.py, make_shots.py,
+            measure_rate.py
+data/       raw/ (cached source data), clean/ (profiles + drop ledger), features.csv
+models/     model.json (exported, browser-ready), metrics.json
+docs/       the web app (index.html, app.js, thermo.js, style.css, model.json), plus
+            data-sources.md, walkthrough-model.md, walkthrough-app.md, figs/, shots/
+```
+
+## Walkthroughs
+
+- [How the model was built](docs/walkthrough-model.md) - every step, with the command and its
+  real output.
+- [How the app was built](docs/walkthrough-app.md) - the export format, the browser
+  inference path, and the validation that the two implementations agree.
+
+## Licence and attribution
+
+Code MIT. Sounding data: University of Wyoming, Department of Atmospheric Science. Rainfall:
+Open-Meteo, derived from ERA5 (Copernicus Climate Change Service). Neither archive endorses
+this work.

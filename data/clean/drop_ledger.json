@@ -1,0 +1,45 @@
+{
+  "files_seen": 1993,
+  "profiles_kept": 1925,
+  "records_excluded": {
+    "profile_too_shallow": 57,
+    "off_schedule_launch_hour": 5,
+    "too_few_levels": 6
+  },
+  "records_excluded_total": 68,
+  "level_adjustments": {
+    "level_duplicate_pressure": 254464
+  },
+  "by_year": {
+    "2016": 309,
+    "2017": 131,
+    "2018": 316,
+    "2019": 270,
+    "2020": 126,
+    "2021": 91,
+    "2022": 152,
+    "2023": 75,
+    "2024": 15,
+    "2025": 18,
+    "2026": 422
+  },
+  "by_hour": {
+    "0": 1147,
+    "11": 16,
+    "12": 522,
+    "23": 240
+  },
+  "rain": {
+    "hours": 96168,
+    "expected_hours": 96168,
+    "missing_hours": 0,
+    "nulls": 0,
+    "negative_values": 0,
+    "max_hourly_mm": 27.8,
+    "mean_hourly_mm": 0.25455141003244325,
+    "annual_mean_mm": 2231.9546742386424,
+    "duplicate_timestamps": 0,
+    "from": "2016-01-01 00:00:00+00:00",
+    "to": "2026-12-20 23:00:00+00:00"
+  }
+}

@@ -1,0 +1,7 @@
+data/raw/uwyo_cache/
+data/raw/inventory/
+data/raw/igra_INM00043371_2016_2026.txt.gz
+data/raw/igra2-station-list.txt
+__pycache__/
+*.pyc
+data/clean/profiles.jsonl
