@@ -37,27 +37,27 @@
   },
   "04-export": {
     "title": "Inspect the exported model the browser will run",
-    "command": "python3 -c \"import json;m=json.load(open('models/model.json'));print('kind:',m['kind']);print('trees:',len(m.get('trees',[])));print('features:',len(m['features']));print('threshold: %.4f'%m['threshold']);print('trained:',m['train_range'],'on',m['n_train_rows'],'profiles');print('measured check:',m['measured_check'])\"",
+    "command": "python3 -c \"import json;m=json.load(open('models/model.json'));print('kind:',m['kind']);print('trees:',len(m.get('trees',[])));print('features:',len(m['features']));print('threshold: %.4f'%m['threshold']);print('trained:',m['train_range'],'on',m['n_train_rows'],'profiles');print('measured check:',m['measured_check']);print('calibration:',m.get('calibration'))\"",
     "exit_code": 0,
-    "output": "kind: gbdt\ntrees: 250\nfeatures: 32\nthreshold: 0.1335\ntrained: Jan 2016 to Mar 2026 on 6728 profiles\nmeasured check: {'n': 1813, 'positives': 30, 'roc_auc': 0.7613385679566275, 'average_precision': 0.059876196754717864}"
+    "output": "kind: gbdt\ntrees: 250\nfeatures: 32\nthreshold: 0.1089\ntrained: Jan 2016 to Mar 2026 on 7458 profiles\nmeasured check: {'n': 1813, 'positives': 30, 'roc_auc': 0.779323237988409, 'average_precision': 0.06516446526478346}\ncalibration: {'platt_a': 0.7685965822331139, 'platt_b': -2.29114174595878, 'threshold': 0.07138686121406064, 'note': 'applied to the displayed probability; the ranking is unchanged'}"
   },
   "06-export-check": {
     "title": "Check the browser's tree walk against Python on one row",
     "command": "python3 scripts/check_export.py",
     "exit_code": 0,
-    "output": "launch 2025-11-23 00:00:00+00:00\n                    python     browser        diff\ntree walk       28.596552%  28.596552%    0.00e+00\ncalibrated       4.810987%   4.810987%    0.00e+00\n\nmax difference 0.00e+00 (tolerance 1e-06)"
+    "output": "launch 2025-11-23 00:00:00+00:00\n                    python     browser        diff\ntree walk       25.442339%  25.442339%    0.00e+00\ncalibrated       4.239095%   4.239095%    0.00e+00\n\nmax difference 0.00e+00 (tolerance 1e-06)"
   },
   "02-features": {
     "title": "Build the feature matrix from the profiles and join the rainfall label",
     "command": "python3 scripts/build_features_psl.py",
     "exit_code": 0,
-    "output": "2016: 732 profiles\n2017: 730 profiles\n2018: 730 profiles\n2019: 0 profiles\n2020: 732 profiles\n2021: 730 profiles\n2022: 730 profiles\n2023: 730 profiles\n2024: 732 profiles\n2025: 730 profiles\n2026: 152 profiles\n{\n  \"rows\": 6728,\n  \"positives\": 172,\n  \"base_rate\": 0.025564803804994055,\n  \"from\": \"2016-01-01 00:00:00+00:00\","
+    "output": "2016: 732 profiles\n2017: 730 profiles\n2018: 730 profiles\n2019: 730 profiles\n2020: 732 profiles\n2021: 730 profiles\n2022: 730 profiles\n2023: 730 profiles\n2024: 732 profiles\n2025: 730 profiles\n2026: 152 profiles\n{\n  \"rows\": 7458,\n  \"positives\": 193,\n  \"base_rate\": 0.025878251541968357,\n  \"from\": \"2016-01-01 00:00:00+00:00\","
   },
   "03-train": {
     "title": "Train on profiles, then score the measured balloons",
     "command": "python3 scripts/train_psl.py",
     "exit_code": 0,
-    "output": "train frame: 6728 rows, 172 positives, 0.0256 base rate\n  fold <= 2020 test [2021]: 2924/52 -> 730/32\n  fold <= 2021 test [2022]: 3654/84 -> 730/30\n  fold <= 2022 test [2023]: 4384/114 -> 730/23\n  fold <= 2023 test [2024, 2025, 2026]: 5114/137 -> 1614/35\n{\n  \"profiles\": {\n    \"n\": 3804,\n    \"positives\": 120,\n    \"base_rate\": 0.031545741324921134,\n    \"roc_auc\": 0.7573278592110027,\n    \"average_precision\": 0.17981571115297695,\n    \"brier\": 0.02881965983714568,\n    \"threshold\": 0.13351080388878364,\n    \"precision\": 0.2,\n    \"recall\": 0.26666666666666666,\n    \"f1\": 0.22857142857142856,\n    \"confusion\": {\n      \"tn\": 3556,\n      \"fp\": 128,\n      \"fn\": 88,\n      \"tp\": 32\n    },\n    \"roc_auc_ci95\": [\n      0.7147590617176699,\n      0.8002342854780802\n    ]\n  },\n  \"measured\": {\n    \"what\": \"2,024 measured UWyo soundings for station 43371, never used in training\","
+    "output": "train frame: 7458 rows, 193 positives, 0.0259 base rate\n  fold <= 2020 test [2021]: 3654/73 -> 730/32\n  fold <= 2021 test [2022]: 4384/105 -> 730/30\n  fold <= 2022 test [2023]: 5114/135 -> 730/23\n  fold <= 2023 test [2024, 2025, 2026]: 5844/158 -> 1614/35\ncalibration: {\n  \"mean_predicted\": 0.011906260850050412,\n  \"brier\": 0.014163234425706842,\n  \"threshold\": 0.07138686121406064,\n  \"precision\": 0.5,\n  \"recall\": 0.125,\n  \"confusion\": {\n    \"tn\": 536,\n    \"fp\": 1,\n    \"fn\": 7,\n    \"tp\": 1\n  }\n}\n{\n  \"profiles\": {\n    \"n\": 3804,\n    \"positives\": 120,\n    \"base_rate\": 0.031545741324921134,\n    \"roc_auc\": 0.7609369344914948,\n    \"average_precision\": 0.1844750371041005,\n    \"brier\": 0.02880564643901858,\n    \"threshold\": 0.10887243593488914,\n    \"precision\": 0.17972350230414746,\n    \"recall\": 0.325,\n    \"f1\": 0.2314540059347181,"
   },
   "05-thermo-check": {
     "title": "Check the browser port against the Python implementation",
@@ -69,6 +69,6 @@
     "title": "Serve the app locally and read it back",
     "command": "python3 -c \"import http.server,socketserver,threading,urllib.request,os;os.chdir('docs');h=http.server.SimpleHTTPRequestHandler;h.log_message=lambda *a,**k:None;s=socketserver.TCPServer(('127.0.0.1',8766),h);t=threading.Thread(target=s.serve_forever,daemon=True);t.start();r=urllib.request.urlopen('http://127.0.0.1:8766/index.html');b=r.read().decode();print('HTTP',r.status,len(b),'bytes');print('title:',b.split('<title>')[1].split('</title>')[0]);print('model.json:',len(urllib.request.urlopen('http://127.0.0.1:8766/model.json').read()),'bytes');print('record.json:',len(urllib.request.urlopen('http://127.0.0.1:8766/record.json').read()),'bytes');s.shutdown()\"",
     "exit_code": 0,
-    "output": "HTTP 200 5059 bytes\ntitle: Thiruvananthapuram extreme-rain predictor\nmodel.json: 136880 bytes\nrecord.json: 1681387 bytes"
+    "output": "HTTP 200 5059 bytes\ntitle: Thiruvananthapuram extreme-rain predictor\nmodel.json: 136801 bytes\nrecord.json: 1864694 bytes"
   }
 }

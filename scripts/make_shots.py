@@ -32,7 +32,7 @@ SHOTS = [
     ("03-train", "Train on profiles, then score the measured balloons",
      "python3 scripts/train_psl.py", 30),
     ("04-export", "Inspect the exported model the browser will run",
-     "python3 -c \"import json;m=json.load(open('models/model.json'));print('kind:',m['kind']);print('trees:',len(m.get('trees',[])));print('features:',len(m['features']));print('threshold: %.4f'%m['threshold']);print('trained:',m['train_range'],'on',m['n_train_rows'],'profiles');print('measured check:',m['measured_check'])\"", 12),
+     "python3 -c \"import json;m=json.load(open('models/model.json'));print('kind:',m['kind']);print('trees:',len(m.get('trees',[])));print('features:',len(m['features']));print('threshold: %.4f'%m['threshold']);print('trained:',m['train_range'],'on',m['n_train_rows'],'profiles');print('measured check:',m['measured_check']);print('calibration:',m.get('calibration'))\"", 12),
     ("05-thermo-check", "Check the browser port against the Python implementation",
      "python3 scripts/check_thermo.py", 12),
     ("06-export-check", "Check the browser's tree walk against Python on one row",

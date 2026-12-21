@@ -1,7 +1,7 @@
 # Cloudburst-proxy prediction for Thiruvananthapuram
 
 Can a radiosonde tell you that the next 24 hours will bring extreme rain to
-Thiruvananthapuram? This repository builds the answer end to end: it pulls eleven years of
+Thiruvananthapuram? This repository builds the answer end to end: it pulls ten years of
 upper-air soundings for WMO station **43371**, derives the standard convective indices from
 each profile, labels every sounding against observed rainfall, trains a classifier, and ships
 it as a single-page web app that runs the model in the browser with no server.
@@ -29,11 +29,11 @@ word "cloudburst".
 
 ## Headline results
 
-Trained on 6,728 soundings with 172 extreme-rain cases (a base rate of 2.6%), the model separates the held-out years with a pooled ROC AUC of **0.76** (95% CI 0.71-0.80) and average precision of **0.180** against a base rate of 0.032. At the alert threshold it catches 32 of 120 events, with 128 false alarms.
+Trained on 7,458 soundings with 193 extreme-rain cases (a base rate of 2.6%), the model separates the held-out years with a pooled ROC AUC of **0.76** (95% CI 0.72-0.81) and average precision of **0.184** against a base rate of 0.032. At the alert threshold it catches 39 of 120 events, with 178 false alarms.
 
-The gradient-boosted trees beat the logistic baseline on pooled average precision (0.180 vs 0.157), so the trees are what ships; their ROC AUC is 0.76 against 0.76.
+The gradient-boosted trees beat the logistic baseline on pooled average precision (0.184 vs 0.145), so the trees are what ships; their ROC AUC is 0.76 against 0.77.
 
-Read those honestly: the feature table holds 6,728 labelled soundings and the model is fitted on the 6,728 of them that have every core index. It is better than chance and probably useful as a screening signal, but 120 positive cases cannot establish a precise operating point. Treat the ranking as informative and the probability as approximate.
+Read those honestly: the feature table holds 7,458 labelled soundings and the model is fitted on the 7,458 of them that have every core index. It is better than chance and probably useful as a screening signal, but 120 positive cases cannot establish a precise operating point. Treat the ranking as informative and the probability as approximate.
 
 ---
 
@@ -48,7 +48,7 @@ So the training set is now **model profiles, not balloons**:
 
 | | Source | Coverage | Why this one |
 |---|---|---|---|
-| Training | NCEP/NCAR R1 pressure-level profiles, NOAA PSL, 2.5 deg grid cell at 7.5N 77.5E | 2016-01-01 to 2026-03-17, 00Z and 12Z, 6,728 profiles | Public, no account, no key, and no rate limit that matters: one OPeNDAP request per variable-year. Complete coverage of every day. |
+| Training | NCEP/NCAR R1 pressure-level profiles, NOAA PSL, 2.5 deg grid cell at 7.5N 77.5E | 2016-01-01 to 2026-03-17, 00Z and 12Z, 7,458 profiles | Public, no account, no key, and no rate limit that matters: one OPeNDAP request per variable-year. Complete coverage of every day. |
 | Independent check | Measured UWyo soundings, station 43371 | 2,024 records downloaded, 1,813 usable | Never used in training. This is the test of whether a model fitted to a coarse reanalysis transfers to real balloons. |
 
 Three alternatives were tried and rejected, each for a stated reason:
@@ -75,7 +75,7 @@ Full detail in [docs/data-sources.md](docs/data-sources.md). The short version:
 
 | | Source | Coverage | Main limitation |
 |---|---|---|---|
-| Soundings | University of Wyoming upper-air archive, station 43371 | 6,728 usable profiles, 2016-01-01 to 2026-03-17 | Uneven year to year; the archive is thin in 2017, 2021, 2024 and 2025 |
+| Soundings | University of Wyoming upper-air archive, station 43371 | 7,458 usable profiles, 2016-01-01 to 2026-03-17 | Uneven year to year; the archive is thin in 2017, 2021, 2024 and 2025 |
 | Rainfall | Open-Meteo historical archive (ERA5), 8.4833 N 76.95 E | Hourly, 2016-01-01 to 2026-12-20, no gaps | A ~9 km reanalysis grid cell, not a rain gauge, so it understates point extremes |
 
 Two things worth stating plainly, because they are easy to get wrong:
@@ -102,20 +102,20 @@ with all the mess that a 2.5-degree grid does not have.
 
 | | Training profiles (NCEP R1) | Measured soundings (UWyo, independent) |
 |---|---|---|
-| Rows | 6,728 | 1,813 |
-| Positive cases | 172 | 30 |
-| Base rate | 2.56% | 1.65% |
-| ROC AUC | 0.757 | 0.761 (95% CI 0.69-0.83) |
-| Average precision | 0.180 | 0.060 |
-| Brier score | 0.0288 | 0.0263 |
-| Mean predicted probability | - | 0.080 |
-| Precision at the training threshold | - | 3.8% |
-| Recall at the training threshold | - | 47% |
+| Rows | 7,458 | 1,813 |
+| Positive cases | 193 | 30 |
+| Base rate | 2.59% | 1.65% |
+| ROC AUC | 0.761 | 0.779 (95% CI 0.70-0.85) |
+| Average precision | 0.184 | 0.065 |
+| Brier score | 0.0288 | 0.0282 |
+| Mean predicted probability | - | 0.084 |
+| Precision at the training threshold | - | 3.9% |
+| Recall at the training threshold | - | 60% |
 
 Read it as follows. The ranking survives the transfer: on real balloons the model still puts
-events above non-events, at ROC AUC 0.761 (95% CI 0.69-0.83) against a 1.65%
+events above non-events, at ROC AUC 0.779 (95% CI 0.70-0.85) against a 1.65%
 base rate. The *level* does not survive as it comes out of the tree model: mean predicted
-probability on the balloons is 0.080 against a true rate of 1.65%, so the raw
+probability on the balloons is 0.084 against a true rate of 1.65%, so the raw
 number is several times too high there. Coarse-grid profiles are smoother and warmer aloft than a
 real sounding, and the model learns that smoothness.
 
@@ -127,14 +127,14 @@ calibration layer fitted on real balloons, with the ranking left exactly as it w
 | | |
 |---|---|
 | Method | Platt scaling: `p = 1 / (1 + exp(-(a*z + b)))` on the model logit `z` |
-| Fitted parameters | a = 0.7017, b = -2.3429 |
+| Fitted parameters | a = 0.7686, b = -2.2911 |
 | Fitted on | 1,268 measured launches up to 2021 (22 events) |
 | Checked on | 545 measured launches from 2022 onward (8 events, base rate 1.47%) - never seen by the fit |
-| Mean probability, before | 6.28% |
-| Mean probability, after | 1.31% against a true 1.47% |
-| Brier score, before | 0.0204 |
+| Mean probability, before | 6.25% |
+| Mean probability, after | 1.19% against a true 1.47% |
+| Brier score, before | 0.0199 |
 | Brier score, after | 0.0142 |
-| Alert threshold after calibration | 3.01% - precision 7%, recall 50% |
+| Alert threshold after calibration | 7.14% - precision 50%, recall 12% |
 
 Why Platt scaling and not isotonic regression: the calibration set has 22 positive
 cases. Isotonic regression fits a free step function to the data and needs a few hundred positives
@@ -145,13 +145,27 @@ squeeze of the logit, which is what the miss here looks like.
 Why the fit and the check are different launches: fitting and evaluating on the same rows would
 report the fit, not the calibration. The split is by date, not random, so no launch informs both.
 
-The threshold moved with the calibration, from 13.4% on the raw output to 3.01% on the
+The threshold moved with the calibration, from 10.9% on the raw output to 7.14% on the
 calibrated one, and the precision and recall above are recomputed at the new one. The app marks
 that line on its gauge, and it is the same line every mode is compared against.
 
-The honest remainder: recall 50% means it still misses about half the events, and the
-2022-onward check rests on 8 events, so the precision figure carries a wide
-uncertainty that this sample cannot narrow. The ranking, not the level, is still the strong part.
+The honest remainder, and it is the part worth keeping:
+
+- **The Brier score carries almost no skill.** 0.0142 after calibration against
+  0.0145 for the naive model that always predicts the base rate. So the probabilities
+  are honest in level but they do not beat a constant in squared error. What the model has is
+  ranking - it puts events above non-events, at ROC AUC 0.779 - not a better guess of
+  the absolute chance for a given sounding.
+- **The alert line is unstable.** It is chosen by F1 on the 1,268 launches up to 2021
+  (22 events), and on the 545 launches from 2022 onward it flags
+  2 of them, catching 1 of the 8 events with
+  1 false alarms. With this few events the line moves by several percentage points
+  between data revisions; the app shows the line and the counts next to it rather than the
+  probability alone.
+- **A year can be missing and nothing complains.** The 2019 wind field failed to download on the
+  first pass, and the builder silently produced no 2019 rows: 6,728 training rows instead of
+  7,458. The gap was found in a coverage-by-year printout, not by an error. Every stage now
+  prints its row count per year.
 
 ## The label
 
@@ -265,7 +279,7 @@ Coverage by year, and by launch hour:
 | 2016 | 732 | 10 |
 | 2017 | 730 | 21 |
 | 2018 | 730 | 13 |
-| 2019 | 0 | 0 |
+| 2019 | 730 | 21 |
 | 2020 | 732 | 8 |
 | 2021 | 730 | 32 |
 | 2022 | 730 | 30 |
@@ -273,7 +287,7 @@ Coverage by year, and by launch hour:
 | 2024 | 732 | 27 |
 | 2025 | 730 | 8 |
 | 2026 | 152 | 0 |
-| **total** | **6728** | **172** |
+| **total** | **7458** | **193** |
 
 Launch hours: 00Z and 12Z only; the reanalysis is available four times daily. The archive holds 3,212 reports for this station; 2024 were downloaded and 1956 survived cleaning. The rest were not retrievable in the time available because the archive rate-limits this client with a timed cooldown; `python3 scripts/fetch_uwyo.py polite` resumes the pull and never re-requests a record it already holds. The 23Z reports are evening launches filed under a 23Z header rather than 12Z in 2022-2025.
 
@@ -287,7 +301,7 @@ Two models are compared, both on the same features:
 - **Gradient boosted trees** (`n_estimators=250`, `learning_rate=0.03`, `max_depth=2`,
   `subsample=0.8`, `min_samples_leaf=12`, `random_state=7`) - the stronger learner.
 
-**The evaluation is forward-chaining, not a single split.** With only 172 positive cases
+**The evaluation is forward-chaining, not a single split.** With only 193 positive cases
 in eleven years, a single train/test cut put six positives in the test block, which is too few
 to estimate anything. Instead the model is trained on everything up to a year and asked to
 predict the next block, walking forward:
@@ -308,18 +322,18 @@ pooled set. The threshold is chosen there too, by maximising F1.
 
 | Metric | Logistic regression | Gradient boosted trees |
 |---|---|---|
-| Pooled ROC AUC | 0.765 (95% CI 0.72-0.80) | 0.757 (95% CI 0.71-0.80) |
-| Average precision | 0.157 | 0.180 |
-| Brier score | 0.0291 | 0.0288 |
+| Pooled ROC AUC | 0.767 (95% CI 0.73-0.80) | 0.761 (95% CI 0.72-0.81) |
+| Average precision | 0.145 | 0.184 |
+| Brier score | 0.0294 | 0.0288 |
 | Base rate | 0.032 | 0.032 |
-| Threshold (chosen by F1) | 17.9% | 13.4% |
-| Precision at threshold | 21% | 20% |
-| Recall at threshold | 21% | 27% |
-| F1 | 0.21 | 0.23 |
+| Threshold (chosen by F1) | 15.5% | 10.9% |
+| Precision at threshold | 19% | 18% |
+| Recall at threshold | 26% | 32% |
+| F1 | 0.22 | 0.23 |
 
 The confusion matrix at the chosen operating point:
 
-At 13.4% probability: **32 true positives**, 128 false alarms, 88 misses, 3556 correct negatives, out of 3804 pooled out-of-sample soundings. In plain terms, of every 100 alerts roughly 20 were followed by an event, and the model caught 27% of the events that happened.
+At 10.9% probability: **39 true positives**, 178 false alarms, 81 misses, 3506 correct negatives, out of 3804 pooled out-of-sample soundings. In plain terms, of every 100 alerts roughly 18 were followed by an event, and the model caught 32% of the events that happened.
 
 Curves, computed on the pooled out-of-sample predictions:
 
@@ -328,9 +342,9 @@ Curves, computed on the pooled out-of-sample predictions:
 ![Calibration](docs/figs/cal_gbdt.png)
 
 **The logistic regression wins, and that is reported rather than buried.** On 3804
-pooled out-of-sample soundings it reaches ROC AUC 0.76 against 0.76 for the boosted
-trees, and average precision 0.157 against 0.180. With 120 positives the
-confidence interval on the AUC is wide (0.72-0.80), so the honest reading is: better than
+pooled out-of-sample soundings it reaches ROC AUC 0.77 against 0.76 for the boosted
+trees, and average precision 0.145 against 0.184. With 120 positives the
+confidence interval on the AUC is wide (0.73-0.80), so the honest reading is: better than
 chance, probably usefully so, not established.
 
 **Single-split sensitivity check.** Train on everything before 2022, test on 2022 onward:
@@ -338,7 +352,7 @@ not available in this run - the single split is recomputed by `scripts/train.py 
 
 ### What the model leans on
 
-The eight largest contributors, in order: precipitable water (0.20), 850 hPa wind direction (0.12), 850 hPa wind speed (0.12), season (sine) (0.08), SWEAT index (0.07), 700-500 hPa lapse rate (0.05), Showalter index (0.05), 500 hPa temperature (0.03). For the logistic regression these are absolute standardised coefficients, so they are comparable with each other but do not describe direction.
+The eight largest contributors, in order: precipitable water (0.22), 850 hPa wind direction (0.15), 850 hPa wind speed (0.15), SWEAT index (0.07), Showalter index (0.05), 850 hPa dewpoint (0.04), 700-500 hPa lapse rate (0.04), 500 hPa temperature (0.03). For the logistic regression these are absolute standardised coefficients, so they are comparable with each other but do not describe direction.
 
 ---
 
@@ -351,7 +365,7 @@ This is the section a reader should trust least readily and read first.
 2. **The rainfall is a reanalysis grid cell.** ERA5 smooths convective cells, so the training
    labels are a smoothed version of reality. Real point rainfall is burstier than what the
    model was taught.
-3. **172 positives is a small number.** The confidence intervals say so. Any claim about
+3. **193 positives is a small number.** The confidence intervals say so. Any claim about
    a single threshold's precision or recall is fragile.
 4. **Coverage is uneven.** 1956 of the archive's 3,212 reports are in the model; 2017, 2021, 2024 and 2025 are thin in the archive itself.
 5. **One point, one moment.** A sounding describes one column of air. Sea-breeze convergence
@@ -403,7 +417,7 @@ What each step should produce:
 | `inventory` | `data/raw/sounding_list.txt` | 3,212 lines |
 | `polite` | `data/raw/uwyo_cache/*.txt` | one file per sounding; a partial run is a random sample |
 | `clean_soundings.py` | `data/clean/profiles.jsonl` | 1956 profiles kept from 2024 files |
-| `build_features.py` | `data/features.csv` | 6,728 rows, 172 positives, base rate 2.56% |
+| `build_features.py` | `data/features.csv` | 7,458 rows, 193 positives, base rate 2.59% |
 | `train.py` | `models/model.json` | pooled AUC in the 0.70-0.85 range |
 
 `data/features.csv` is committed, so the training table can be inspected without running
@@ -446,7 +460,7 @@ The app has three ways in, and they are not interchangeable:
 | A future date | a profile built from the Open-Meteo forecast for the station point | a forecast-based probability, labelled as such on the result, capped at the 16-day forecast horizon |
 | A pasted sounding | any profile you paste | the probability for that profile, with the indices computed in the browser |
 
-`docs/record.json` carries every scored launch (6,728 rows, 405 kB) so a date can be
+`docs/record.json` carries every scored launch (7,458 rows, 405 kB) so a date can be
 answered without a network call. The forecast mode is the only part of the page that talks to
 anything, and it calls Open-Meteo directly from the browser.
 

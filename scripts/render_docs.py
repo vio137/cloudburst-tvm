@@ -166,6 +166,10 @@ def main():
         "CAL_THR": f"{ca.get('threshold', 0)*100:.2f}%",
         "CAL_PREC": f"{ca.get('precision', 0)*100:.0f}%",
         "CAL_RECALL": f"{ca.get('recall', 0)*100:.0f}%",
+        "CAL_BRIER_BASE": f"{ev.get('base_rate', 0)*(1-ev.get('base_rate', 0)):.4f}",
+        "CAL_ALERTS": str(ca.get('confusion', {}).get('tp', 0) + ca.get('confusion', {}).get('fp', 0)),
+        "CAL_TP": str(ca.get('confusion', {}).get('tp', 0)),
+        "CAL_FP": str(ca.get('confusion', {}).get('fp', 0)),
     })
     vals = {
         "HEADLINE": head, "HONEST_READING": reading, "THRESHOLD_TABLE": thr_table,

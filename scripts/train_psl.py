@@ -151,7 +151,9 @@ def main():
         platt.fit(zw[cal].reshape(-1, 1), yw[cal])
         a, b = float(platt.coef_[0][0]), float(platt.intercept_[0])
         p_cal = 1 / (1 + np.exp(-(a * zw + b)))
-        thr_cal = best_thr(yw[ev], p_cal[ev])
+        # The alert line is chosen on the FIT half, never on the rows it is reported on:
+        # picking it on the eval half would tune it to the eight events it is judged by.
+        thr_cal = best_thr(yw[cal], p_cal[cal])
         yhat = (p_cal[ev] >= thr_cal).astype(int)
         tn, fp, fn, tp = confusion_matrix(yw[ev], yhat, labels=[0, 1]).ravel()
         met["calibration"] = {
@@ -160,6 +162,7 @@ def main():
                    "between individual points; Platt has two parameters and cannot overfit that way",
             "platt_a": a, "platt_b": b,
             "fit_on": {"n": int(cal.sum()), "positives": int(yw[cal].sum())},
+            "threshold_chosen_on": "the fit half, by F1, so the eval numbers below are not tuned",
             "evaluated_on": {"n": int(ev.sum()), "positives": int(yw[ev].sum()),
                              "base_rate": float(yw[ev].mean())},
             "before": {"mean_predicted": float(pw[ev].mean()),

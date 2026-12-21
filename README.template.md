@@ -1,7 +1,7 @@
 # Cloudburst-proxy prediction for Thiruvananthapuram
 
 Can a radiosonde tell you that the next 24 hours will bring extreme rain to
-Thiruvananthapuram? This repository builds the answer end to end: it pulls eleven years of
+Thiruvananthapuram? This repository builds the answer end to end: it pulls ten years of
 upper-air soundings for WMO station **43371**, derives the standard convective indices from
 each profile, labels every sounding against observed rainfall, trains a classifier, and ships
 it as a single-page web app that runs the model in the browser with no server.
@@ -137,9 +137,23 @@ The threshold moved with the calibration, from {{THRESHOLD}} on the raw output t
 calibrated one, and the precision and recall above are recomputed at the new one. The app marks
 that line on its gauge, and it is the same line every mode is compared against.
 
-The honest remainder: recall {{CAL_RECALL}} means it still misses about half the events, and the
-2022-onward check rests on {{CAL_EVAL_POS}} events, so the precision figure carries a wide
-uncertainty that this sample cannot narrow. The ranking, not the level, is still the strong part.
+The honest remainder, and it is the part worth keeping:
+
+- **The Brier score carries almost no skill.** {{CAL_BRIER_AFTER}} after calibration against
+  {{CAL_BRIER_BASE}} for the naive model that always predicts the base rate. So the probabilities
+  are honest in level but they do not beat a constant in squared error. What the model has is
+  ranking - it puts events above non-events, at ROC AUC {{MEASURED_AUC}} - not a better guess of
+  the absolute chance for a given sounding.
+- **The alert line is unstable.** It is chosen by F1 on the {{CAL_FIT_N}} launches up to 2021
+  ({{CAL_FIT_POS}} events), and on the {{CAL_EVAL_N}} launches from 2022 onward it flags
+  {{CAL_ALERTS}} of them, catching {{CAL_TP}} of the {{CAL_EVAL_POS}} events with
+  {{CAL_FP}} false alarms. With this few events the line moves by several percentage points
+  between data revisions; the app shows the line and the counts next to it rather than the
+  probability alone.
+- **A year can be missing and nothing complains.** The 2019 wind field failed to download on the
+  first pass, and the builder silently produced no 2019 rows: 6,728 training rows instead of
+  7,458. The gap was found in a coverage-by-year printout, not by an error. Every stage now
+  prints its row count per year.
 
 ## The label
 
