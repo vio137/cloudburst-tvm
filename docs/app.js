@@ -411,6 +411,11 @@ function renderMetrics() {
 
 async function boot() {
   MODEL = await (await fetch("model.json", { cache: "no-cache" })).json();
+  const name = MODEL.kind === "gbdt" ? "gradient-boosted" : "logistic-regression";
+  const sub = document.querySelector("header .sub");
+  if (sub) sub.textContent = `A ${name} model trained on eleven years of upper-air profiles for ` +
+    `station 43371 and reanalysis rainfall. It estimates the chance of an extreme-rain event in ` +
+    `the 24 hours after a launch.`;
   RECORD = await (await fetch("record.json", { cache: "no-cache" })).json();
   STATE = Object.assign({}, MODEL.feature_medians);
   buildManual();
